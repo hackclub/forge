@@ -4,7 +4,7 @@
 
 # The Tier and Streak System
 
-Forge projects are funded based on both the time you spent on it, as well as the quality of the project. Bonuses are applied if you maintain streaks by actively journalling every day!
+Forge projects are funded based on both the time you spent on it, as well as the quality of the project. Bonuses are applied if you maintain streaks by actively journalling 1 hour every day!
 
 ## Tiers
 
@@ -65,7 +65,7 @@ Examples:
 
 ## Streaks
 
-Streaks are applied as a multiplier to your usual payout when submitting. To increase a streak, journal at least once per day!
+Streaks are applied as a multiplier to your usual payout when submitting. To increase a streak, journal at least 1 hour per day!
 
 | Days | Streak Multiplier|
 | --- | --- |
