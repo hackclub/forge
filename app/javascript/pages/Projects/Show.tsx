@@ -2370,23 +2370,27 @@ export default function ProjectsShow({
               </div>
             </div>
           )}
-          {can.update && isApproved && !project.built_at && !project.build_review && (
-            <div className="bg-[#1c1b1b] ghost-border p-6">
-              <h4 className="text-xs font-bold uppercase tracking-[0.2em] text-stone-500 font-headline mb-3">
-                Mark as Built
-              </h4>
-              <p className="text-stone-400 text-xs mb-3">
-                Done building? Submit a Build Review with time-lapse proof and an admin will mark this project built.
-              </p>
-              <Link
-                href="/projects/new?tier=tier_build_review"
-                className="w-full signature-smolder text-[#4c1a00] font-headline font-bold py-3 uppercase tracking-wider text-xs flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-base">add</span>
-                New Build Review
-              </Link>
-            </div>
-          )}
+          {can.update &&
+            isApproved &&
+            !project.built_at &&
+            !project.build_review &&
+            !sharedProps.project_creation_closed && (
+              <div className="bg-[#1c1b1b] ghost-border p-6">
+                <h4 className="text-xs font-bold uppercase tracking-[0.2em] text-stone-500 font-headline mb-3">
+                  Mark as Built
+                </h4>
+                <p className="text-stone-400 text-xs mb-3">
+                  Done building? Submit a Build Review with time-lapse proof and an admin will mark this project built.
+                </p>
+                <Link
+                  href="/projects/new?tier=tier_build_review"
+                  className="w-full signature-smolder text-[#4c1a00] font-headline font-bold py-3 uppercase tracking-wider text-xs flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-base">add</span>
+                  New Build Review
+                </Link>
+              </div>
+            )}
 
           <div className="bg-[#1c1b1b] ghost-border p-6">
             <div className="flex items-center gap-2 mb-4">

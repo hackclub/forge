@@ -44,6 +44,35 @@ class Admin::ProjectsController < Admin::ApplicationController
     }
   end
 
+  def new
+    authorize Project, :admin_create?
+    owner = User.kept.find_by(id: params[:user_id]) if params[:user_id].present?
+    user_results = owner.nil? && params[:query].present? ? User.kept.search(params[:query]).limit(10) : []
+
+    render inertia: "Admin/Projects/New", props: {
+      owner: owner && serialize_owner(owner),
+      owner_projects: owner ? serialize_owner_projects(owner) : [],
+      user_results: user_results.map { |u| serialize_owner(u) },
+      query: params[:query].to_s
+    }
+  end
+
+  def create
+    authorize Project, :admin_create?
+    owner = User.kept.find(params.dig(:project, :user_id))
+
+    @project = owner.projects.build(admin_project_params)
+    @project.build_review = @project.tier == Project::BUILD_REVIEW_TIER
+    @project.status = @project.advanced? ? :pitch_approved : :draft
+
+    if @project.save
+      audit!("project.admin_created", target: @project, metadata: { user_id: owner.id, tier: @project.tier, status: @project.status, parent_project_id: @project.parent_project_id, linked_project_id: @project.linked_project_id }.compact)
+      redirect_to admin_project_path(@project), notice: "Project created for #{owner.display_name}."
+    else
+      redirect_back fallback_location: new_admin_project_path(user_id: owner.id), inertia: { errors: @project.errors.messages }
+    end
+  end
+
   def show
     authorize @project
     @notes = @project.project_notes.includes(:author).order(created_at: :desc)
@@ -844,6 +873,23 @@ class Admin::ProjectsController < Admin::ApplicationController
       .first
 
     next_id ? admin_review_path(next_id) : admin_requirements_reviews_path
+  end
+
+  def admin_project_params
+    params.expect(project: [ :name, :subtitle, :description, :pitch_text, :repo_link, :tier, :uses_ai, :ai_usage, :parent_project_id, :linked_project_id, tags: [] ])
+  end
+
+  def serialize_owner(user)
+    { id: user.id, display_name: user.display_name, email: user.email, avatar: user.avatar }
+  end
+
+  def serialize_owner_projects(owner)
+    projects = owner.projects.kept.where(build_review: false).order(created_at: :desc)
+    linked_ids = Project.kept.build_reviews.where(linked_project_id: projects.select(:id)).pluck(:linked_project_id)
+
+    projects.map do |p|
+      { id: p.id, name: p.name, tier: p.tier, can_parent: p.parent_project_id.nil?, can_link: p.approved? && linked_ids.exclude?(p.id) }
+    end
   end
 
   def require_projects_permission!

@@ -5,6 +5,11 @@ class SlackPitchJob < ApplicationJob
     return if Project.exists?(slack_message_ts: message_ts)
     return unless Rails.cache.write("slack_pitch_lock:#{message_ts}", true, expires_in: 10.minutes, unless_exist: true)
 
+    if Project.creation_closed?
+      post_reply(channel_id, message_ts, Project::CREATION_CLOSED_MESSAGE)
+      return
+    end
+
     user = User.find_by(slack_id: slack_user_id)
     unless user
       post_reply(channel_id, message_ts, "Hey! You need to sign in to Forge first before pitching. Head to #{ENV.fetch('APP_URL', 'https://forge.hackclub.com')} and sign in with Slack.")

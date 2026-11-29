@@ -316,7 +316,7 @@ Rails.application.routes.draw do
         end
       end
 
-      resources :projects, only: [ :index, :show, :destroy ] do
+      resources :projects, only: [ :index, :show, :new, :create, :destroy ] do
         member do
           post :review
       post :check_draft_justification

@@ -87,6 +87,7 @@ class Admin::AuditLogController < Admin::ApplicationController
     "auth.signed_in" => "Signed in",
     "auth.signed_out" => "Signed out",
     "project.created" => "Created project",
+    "project.admin_created" => "Created project on behalf of a user",
     "project.updated" => "Updated project",
     "project.submitted_for_review" => "Submitted project for review",
     "project.journal_synced" => "Synced JOURNAL.md for",

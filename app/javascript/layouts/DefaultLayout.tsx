@@ -7,7 +7,7 @@ import OnboardingModal from '@/components/OnboardingModal'
 import type { SharedProps } from '@/types'
 
 export default function DefaultLayout({ children }: { children: ReactNode }) {
-  const { maintenance_mode, auth, forge_ui_enabled } = usePage<SharedProps>().props
+  const { maintenance_mode, auth, forge_ui_enabled, project_creation_closed } = usePage<SharedProps>().props
   const showBanner = maintenance_mode && auth.user?.is_staff
   const showOnboarding = !!auth.user?.needs_onboarding && !auth.user?.is_banned
 
@@ -15,6 +15,12 @@ export default function DefaultLayout({ children }: { children: ReactNode }) {
     <div className="flex items-center justify-center gap-2 border-b border-amber-500/30 bg-amber-500/15 px-5 py-2 text-xs font-bold uppercase tracking-wider text-amber-300">
       <span className="material-symbols-outlined text-sm">construction</span>
       Maintenance mode is active - only staff can access the site right now
+    </div>
+  ) : project_creation_closed && auth.user ? (
+    <div className="flex items-center justify-center gap-2 border-b border-amber-500/30 bg-amber-500/15 px-5 py-2 text-center text-xs font-bold uppercase tracking-wider text-amber-300">
+      <span className="material-symbols-outlined text-sm">hourglass_bottom</span>
+      Forge is coming to a close! New projects can&apos;t be created anymore, but you have until January 1st to submit
+      your existing ones.
     </div>
   ) : null
 

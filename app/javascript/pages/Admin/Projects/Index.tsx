@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { router, Link } from '@inertiajs/react'
-import { Search, ArrowRight, ClipboardCheck } from 'lucide-react'
+import { router, Link, usePage } from '@inertiajs/react'
+import { Search, ArrowRight, ClipboardCheck, Plus } from 'lucide-react'
 import { Badge } from '@/components/admin/ui/badge'
 import { Button } from '@/components/admin/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/admin/ui/card'
@@ -8,7 +8,7 @@ import { Input } from '@/components/admin/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/admin/ui/table'
 import AdminPagination from '@/components/admin/AdminPagination'
 import { cn } from '@/components/admin/lib/cn'
-import type { AdminProjectRow, PagyProps, ProjectStatus } from '@/types'
+import type { AdminProjectRow, PagyProps, ProjectStatus, SharedProps } from '@/types'
 
 const statusConfig: Record<
   ProjectStatus,
@@ -57,6 +57,7 @@ export default function AdminProjectsIndex({
   first_pending_id?: number | null
 }) {
   const [searchQuery, setSearchQuery] = useState(query)
+  const isAdmin = !!usePage<SharedProps>().props.auth.user?.is_admin
   const basePath = typeof window !== 'undefined' ? window.location.pathname : '/admin/projects'
 
   function search(e: React.FormEvent) {
@@ -100,6 +101,14 @@ export default function AdminProjectsIndex({
               Search
             </Button>
           </form>
+          {isAdmin && !review_mode && (
+            <Button asChild>
+              <Link href="/admin/projects/new">
+                <Plus className="size-4" />
+                New Project
+              </Link>
+            </Button>
+          )}
           {review_mode && first_pending_id && (
             <Button asChild>
               <Link href={`/admin/reviews/${first_pending_id}`}>

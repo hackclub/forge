@@ -17,6 +17,7 @@ import {
   Unlock,
   ArrowRight,
   Eye,
+  Plus,
 } from 'lucide-react'
 import { Badge } from '@/components/admin/ui/badge'
 import { Button } from '@/components/admin/ui/button'
@@ -1154,8 +1155,16 @@ export default function AdminUsersShow({
       )}
 
       <Card>
-        <CardHeader>
+        <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle>Projects ({projects.length})</CardTitle>
+          {currentUser?.is_admin && (
+            <Button variant="outline" size="sm" asChild>
+              <Link href={`/admin/projects/new?user_id=${user.id}`}>
+                <Plus className="size-4" />
+                New Project
+              </Link>
+            </Button>
+          )}
         </CardHeader>
         <CardContent>
           {projects.length === 0 ? (

@@ -4,6 +4,7 @@ class ProjectsController < ApplicationController
   COVER_IMAGE_TYPES = %w[image/png image/jpeg image/webp].freeze
 
   allow_unauthenticated_access only: %i[show]
+  before_action :block_closed_project_creation, only: %i[new create import_from_github import_from_macondo]
   before_action :set_project, only: %i[show edit update destroy submit_for_review confirm_macondo_tier ai_check run_ai_check ai_check_status sync_journal set_devlog_mode link_repo set_journal_branch resubmit_pitch upload_cover_image crop_cover_image export_devlogs add_kudo destroy_kudo]
 
   def show
@@ -28,7 +29,7 @@ class ProjectsController < ApplicationController
         give_kudos: current_user.present? && !@project.member?(current_user),
         create_devlog: current_user.present? && policy(@project).create_devlog?,
         manage_team: current_user.present? && policy(@project).manage_team?,
-        create_subproject: current_user.present? && policy(@project).create_subproject?,
+        create_subproject: current_user.present? && !Project.creation_closed? && policy(@project).create_subproject?,
         leave: current_user.present? && @project.member?(current_user) && @project.user_id != current_user.id,
         confirm_macondo_tier: current_user.present? && policy(@project).confirm_macondo_tier?,
         view_rejected_devlogs: @project.rejected? && can_view_devlogs?(@project)
@@ -552,6 +553,16 @@ class ProjectsController < ApplicationController
     response.is_a?(Net::HTTPSuccess) ? JSON.parse(response.body) : nil
   rescue StandardError
     nil
+  end
+
+  def block_closed_project_creation
+    return unless Project.creation_closed?
+
+    if request.format.json?
+      render json: { error: Project::CREATION_CLOSED_MESSAGE }, status: :forbidden
+    else
+      redirect_back fallback_location: home_path, alert: Project::CREATION_CLOSED_MESSAGE
+    end
   end
 
   def set_project

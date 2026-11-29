@@ -166,14 +166,16 @@ export default function Nav() {
         <div className="space-y-4">
           {shared.auth.user ? (
             <>
-              <Link
-                href="/projects/new"
-                data-tour="new-project"
-                className="w-full signature-smolder text-[#4c1a00] font-headline font-bold py-3 px-4 rounded-lg flex items-center justify-center gap-2 active:scale-95 transition-transform"
-              >
-                <span className="material-symbols-outlined text-lg">add</span>
-                <span>New Project</span>
-              </Link>
+              {!shared.project_creation_closed && (
+                <Link
+                  href="/projects/new"
+                  data-tour="new-project"
+                  className="w-full signature-smolder text-[#4c1a00] font-headline font-bold py-3 px-4 rounded-lg flex items-center justify-center gap-2 active:scale-95 transition-transform"
+                >
+                  <span className="material-symbols-outlined text-lg">add</span>
+                  <span>New Project</span>
+                </Link>
+              )}
               <div className="flex items-center gap-3 px-2">
                 <Link href="/settings" className="flex items-center gap-3 min-w-0 flex-1 group" title="Settings">
                   <img
