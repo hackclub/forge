@@ -13,6 +13,10 @@ class ProjectPolicy < ApplicationPolicy
     user.present?
   end
 
+  def admin_create?
+    admin?
+  end
+
   def import_from_github?
     user.present?
   end
