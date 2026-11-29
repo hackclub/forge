@@ -52,6 +52,7 @@ class ApplicationController < ActionController::Base
   inertia_share guilds_enabled: -> { guilds_enabled? }
   inertia_share relight_enabled: -> { relight_enabled? }
   inertia_share forge_ui_enabled: -> { forge_ui_enabled? }
+  inertia_share project_creation_closed: -> { Project.creation_closed? }
   inertia_share sign_in_path: -> { signin_path }
   inertia_share sign_out_path: -> { signout_path }
 

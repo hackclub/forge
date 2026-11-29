@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Link, router } from '@inertiajs/react'
+import { Link, router, usePage } from '@inertiajs/react'
 import { STATUS_COLORS, STATUS_LABELS, isShippable, type DashboardProject } from './projectStatus'
 import FireIcon from '@/components/FireIcon'
+import type { SharedProps } from '@/types'
 
 interface ShippingPopupProps {
   projects: DashboardProject[]
@@ -11,6 +12,7 @@ interface ShippingPopupProps {
 export default function ShippingPopup({ projects, onClose }: ShippingPopupProps) {
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const shippable = projects.filter(isShippable)
+  const { project_creation_closed } = usePage<SharedProps>().props
 
   function handleShip() {
     if (selectedId === null) return
@@ -28,13 +30,15 @@ export default function ShippingPopup({ projects, onClose }: ShippingPopupProps)
             ? 'Forge a project first, then bring it to the furnace.'
             : 'Everything you own is already in review or approved. Only drafts, returned projects and approved pitches can go into the fire.'}
         </p>
-        <Link
-          href="/projects/new"
-          className="signature-smolder corner-accents inline-flex items-center gap-2 px-6 py-3 font-headline text-xs font-bold uppercase tracking-wider text-[#4c1a00]"
-        >
-          <span className="material-symbols-outlined text-lg">add</span>
-          New Project
-        </Link>
+        {!project_creation_closed && (
+          <Link
+            href="/projects/new"
+            className="signature-smolder corner-accents inline-flex items-center gap-2 px-6 py-3 font-headline text-xs font-bold uppercase tracking-wider text-[#4c1a00]"
+          >
+            <span className="material-symbols-outlined text-lg">add</span>
+            New Project
+          </Link>
+        )}
       </div>
     )
   }

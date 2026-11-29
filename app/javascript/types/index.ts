@@ -32,6 +32,7 @@ export interface SharedProps {
   guilds_enabled: boolean
   relight_enabled: boolean
   forge_ui_enabled: boolean
+  project_creation_closed: boolean
   errors: Record<string, string[]>
   [key: string]: unknown
 }

@@ -140,6 +140,7 @@ class Project < ApplicationRecord
     BUILD_REVIEW_TIER => 5.0
   }.freeze
 
+  CREATION_CLOSED_MESSAGE = "Forge is coming to a close! New projects can't be created anymore, but you have until January 1st to submit your existing ones.".freeze
   MACONDO_TIER_EQUIVALENT = { 1 => "tier_4", 2 => "tier_3", 3 => "tier_2", 4 => "tier_1" }.freeze
 
   before_validation :normalize_hackatime_projects
@@ -169,6 +170,10 @@ class Project < ApplicationRecord
   # excluded from the public leaderboard and admin metrics aggregates.
   scope :not_shadow_banned, -> { where(shadow_banned: false) }
   scope :with_github_repo, -> { where("projects.repo_link ILIKE ?", "%github.com/%") }
+
+  def self.creation_closed?
+    FeatureFlag.enabled?("project_creation_closed")
+  end
 
   def self.fair_feed
     all.sort_by { |p| -p.feed_score }

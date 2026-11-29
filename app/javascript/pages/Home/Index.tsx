@@ -1,5 +1,5 @@
-import { Head, Link } from '@inertiajs/react'
-import type { ProjectStatus } from '@/types'
+import { Head, Link, usePage } from '@inertiajs/react'
+import type { ProjectStatus, SharedProps } from '@/types'
 import ForgeKeeper from '@/components/ForgeKeeper'
 import CollaborationInvitesCard, { type PendingCollaborationInvite } from '@/components/CollaborationInvitesCard'
 
@@ -74,6 +74,7 @@ const STATUS_COLORS: Record<ProjectStatus, string> = {
 export default function HomeIndex({ user, orph_motivation, projects, pending_invites, staff_picks }: Props) {
   const orphProgress = Math.min(100, (orph_motivation.approved_count / orph_motivation.goal) * 100)
   const orphReached = orph_motivation.approved_count >= orph_motivation.goal
+  const { project_creation_closed } = usePage<SharedProps>().props
 
   return (
     <>
@@ -147,14 +148,16 @@ export default function HomeIndex({ user, orph_motivation, projects, pending_inv
         <section data-tour="dashboard-projects" className="bg-[#1c1b1b] ghost-border p-8">
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-2xl font-headline font-bold text-[#e5e2e1] tracking-tight">Your projects</h2>
-            <Link
-              href="/projects/new"
-              data-tour="dashboard-new-project"
-              className="signature-smolder text-[#4c1a00] px-4 py-2 font-bold uppercase tracking-wider text-xs flex items-center gap-2"
-            >
-              <span className="material-symbols-outlined text-base">add</span>
-              New Project
-            </Link>
+            {!project_creation_closed && (
+              <Link
+                href="/projects/new"
+                data-tour="dashboard-new-project"
+                className="signature-smolder text-[#4c1a00] px-4 py-2 font-bold uppercase tracking-wider text-xs flex items-center gap-2"
+              >
+                <span className="material-symbols-outlined text-base">add</span>
+                New Project
+              </Link>
+            )}
           </div>
 
           {projects.length === 0 ? (
@@ -166,14 +169,18 @@ export default function HomeIndex({ user, orph_motivation, projects, pending_inv
                 precision_manufacturing
               </span>
               <p className="text-stone-300 text-lg font-headline font-medium mb-2">No projects yet</p>
-              <p className="text-stone-500 text-sm mb-6">Start a project to begin your build.</p>
-              <Link
-                href="/projects/new"
-                className="signature-smolder text-[#4c1a00] px-6 py-3 font-headline font-bold uppercase tracking-wider text-xs inline-flex items-center gap-2"
-              >
-                <span className="material-symbols-outlined text-lg">add</span>
-                Create Your First Project
-              </Link>
+              {!project_creation_closed && (
+                <>
+                  <p className="text-stone-500 text-sm mb-6">Start a project to begin your build.</p>
+                  <Link
+                    href="/projects/new"
+                    className="signature-smolder text-[#4c1a00] px-6 py-3 font-headline font-bold uppercase tracking-wider text-xs inline-flex items-center gap-2"
+                  >
+                    <span className="material-symbols-outlined text-lg">add</span>
+                    Create Your First Project
+                  </Link>
+                </>
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">

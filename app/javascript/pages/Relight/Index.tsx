@@ -183,7 +183,7 @@ export default function Index({ stats, my_hours }: { stats: RelightStats; my_hou
               You&apos;ve fed the forge <span className="text-[#e3b24c]">{my_hours}h</span>
             </p>
           </div>
-          {my_hours === 0 && (
+          {my_hours === 0 && !shared.project_creation_closed && (
             <Link
               href="/projects/new"
               className="signature-smolder text-[#4c1a00] px-4 py-2 font-bold uppercase tracking-wider text-xs flex items-center gap-2"

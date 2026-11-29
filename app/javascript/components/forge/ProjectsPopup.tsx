@@ -1,5 +1,6 @@
-import { Link } from '@inertiajs/react'
+import { Link, usePage } from '@inertiajs/react'
 import { STATUS_COLORS, STATUS_LABELS, type DashboardProject } from './projectStatus'
+import type { SharedProps } from '@/types'
 
 interface OrphMotivation {
   approved_count: number
@@ -41,19 +42,23 @@ function QuestBanner({ quest }: { quest: OrphMotivation }) {
 }
 
 export default function ProjectsPopup({ projects, quest }: ProjectsPopupProps) {
+  const { project_creation_closed } = usePage<SharedProps>().props
+
   return (
     <div className="space-y-5">
       <QuestBanner quest={quest} />
 
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm text-stone-400">Your builds, fresh from the forge.</p>
-        <Link
-          href="/projects/new"
-          className="signature-smolder corner-accents inline-flex shrink-0 items-center gap-2 px-4 py-2 font-headline text-xs font-bold uppercase tracking-wider text-[#4c1a00]"
-        >
-          <span className="material-symbols-outlined text-base">add</span>
-          New Project
-        </Link>
+        {!project_creation_closed && (
+          <Link
+            href="/projects/new"
+            className="signature-smolder corner-accents inline-flex shrink-0 items-center gap-2 px-4 py-2 font-headline text-xs font-bold uppercase tracking-wider text-[#4c1a00]"
+          >
+            <span className="material-symbols-outlined text-base">add</span>
+            New Project
+          </Link>
+        )}
       </div>
 
       {projects.length === 0 ? (
@@ -65,14 +70,18 @@ export default function ProjectsPopup({ projects, quest }: ProjectsPopupProps) {
             precision_manufacturing
           </span>
           <p className="mb-2 font-headline text-lg font-medium text-stone-300">No projects yet</p>
-          <p className="mb-6 text-sm text-stone-500">Start a project to begin your build.</p>
-          <Link
-            href="/projects/new"
-            className="signature-smolder corner-accents inline-flex items-center gap-2 px-6 py-3 font-headline text-xs font-bold uppercase tracking-wider text-[#4c1a00]"
-          >
-            <span className="material-symbols-outlined text-lg">add</span>
-            Create Your First Project
-          </Link>
+          {!project_creation_closed && (
+            <>
+              <p className="mb-6 text-sm text-stone-500">Start a project to begin your build.</p>
+              <Link
+                href="/projects/new"
+                className="signature-smolder corner-accents inline-flex items-center gap-2 px-6 py-3 font-headline text-xs font-bold uppercase tracking-wider text-[#4c1a00]"
+              >
+                <span className="material-symbols-outlined text-lg">add</span>
+                Create Your First Project
+              </Link>
+            </>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
