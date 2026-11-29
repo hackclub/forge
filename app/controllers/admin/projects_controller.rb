@@ -63,7 +63,7 @@ class Admin::ProjectsController < Admin::ApplicationController
 
     @project = owner.projects.build(admin_project_params)
     @project.build_review = @project.tier == Project::BUILD_REVIEW_TIER
-    @project.status = admin_create_status(@project, params.dig(:project, :status).to_s)
+    @project.status = @project.advanced? ? :pitch_approved : :draft
 
     if @project.save
       audit!("project.admin_created", target: @project, metadata: { user_id: owner.id, tier: @project.tier, status: @project.status, parent_project_id: @project.parent_project_id, linked_project_id: @project.linked_project_id }.compact)
@@ -877,11 +877,6 @@ class Admin::ProjectsController < Admin::ApplicationController
 
   def admin_project_params
     params.expect(project: [ :name, :subtitle, :description, :pitch_text, :repo_link, :tier, :uses_ai, :ai_usage, :parent_project_id, :linked_project_id, tags: [] ])
-  end
-
-  def admin_create_status(project, requested)
-    allowed = project.advanced? ? %w[pitch_pending pitch_approved] : %w[draft]
-    allowed.include?(requested) ? requested : allowed.first
   end
 
   def serialize_owner(user)

@@ -67,7 +67,6 @@ export default function AdminProjectsNew({
     pitch_text: '',
     repo_link: '',
     tier: 'tier_4' as ProjectTier,
-    status: '',
     parent_project_id: '',
     linked_project_id: '',
     uses_ai: false,
@@ -89,7 +88,6 @@ export default function AdminProjectsNew({
     form.setData((data) => ({
       ...data,
       tier,
-      status: '',
       parent_project_id: tier === 'tier_build_review' ? '' : data.parent_project_id,
       linked_project_id: tier === 'tier_build_review' ? data.linked_project_id : '',
     }))
@@ -217,29 +215,8 @@ export default function AdminProjectsNew({
                     ))}
                   </select>
                 </Field>
-                <Field
-                  label="Status"
-                  hint={
-                    isAdvanced
-                      ? 'Pitch Pending puts it in the pitch review queue. Pitch Approved skips pitch review.'
-                      : undefined
-                  }
-                >
-                  <select
-                    value={form.data.status}
-                    onChange={(e) => form.setData('status', e.target.value)}
-                    className={selectClass}
-                    disabled={!isAdvanced}
-                  >
-                    {isAdvanced ? (
-                      <>
-                        <option value="pitch_pending">Pitch Pending</option>
-                        <option value="pitch_approved">Pitch Approved</option>
-                      </>
-                    ) : (
-                      <option value="draft">Draft</option>
-                    )}
-                  </select>
+                <Field label="Status">
+                  <Input value={isAdvanced ? 'Pitch Approved' : 'Draft'} disabled />
                 </Field>
               </div>
 
