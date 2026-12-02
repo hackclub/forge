@@ -83,6 +83,13 @@ module AiRequirementsChecker
     additionalProperties: false
   }.freeze
 
+  TECHNICAL_FEATURES_SCHEMA = {
+    type: "object",
+    properties: { suggestion: { type: "string" } },
+    required: %w[suggestion],
+    additionalProperties: false
+  }.freeze
+
   def run(project)
     ensure_configured!
 
@@ -138,6 +145,30 @@ module AiRequirementsChecker
       "model" => model,
       "provider" => "anthropic"
     }
+  end
+
+  def suggest_technical_features(project)
+    raise Error, "No README is cached for this project, so there's nothing to suggest from." if project.readme_cache.blank?
+
+    complete_json(technical_features_prompt(project), schema: TECHNICAL_FEATURES_SCHEMA)["suggestion"].to_s.strip
+  end
+
+  def technical_features_prompt(project)
+    <<~PROMPT
+      You are helping a Hack Club Forge reviewer fill in the "Specific technical features" field of an internal review justification. From the project's README, write one or two sentences listing the concrete implementation work: the main chip or module, notable hardware (displays, sensors, connectors, power and charging), and whether there is a custom PCB, CAD enclosure and custom firmware.
+
+      Only state things the README actually says. Do not mention languages alone, hours, or praise like "cool project", and do not just restate the project title.
+
+      ## Example
+      Custom jammer board built using the ESP32-S3 WROOM, touch screen display, two USB-C ports. Custom PCB + CAD and custom firmware with battery charging.
+
+      ## Project
+      - Name: #{project.name}
+      - Subtitle: #{project.subtitle.presence || '(none)'}
+
+      ### README
+      #{project.readme_cache.to_s.truncate(6000)}
+    PROMPT
   end
 
   def justification_prompt(text:, hours:, project:, name: nil)
