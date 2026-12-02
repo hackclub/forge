@@ -205,8 +205,10 @@ export function DecisionPanel({
               size="sm"
               className="h-6 px-2 text-[11px]"
               onClick={suggestTechnicalFeatures}
-              disabled={suggestingFeatures || !project.readme_cache}
-              title={project.readme_cache ? 'Suggest from the README' : 'No README cached for this project'}
+              disabled={suggestingFeatures || (!project.readme_cache && !project.repo_link)}
+              title={
+                project.readme_cache || project.repo_link ? 'Suggest from the README' : 'No repo link for this project'
+              }
             >
               {suggestingFeatures ? <Loader2 className="size-3 animate-spin" /> : <Sparkles className="size-3" />}
               {suggestingFeatures ? 'Reading README…' : 'Suggest'}

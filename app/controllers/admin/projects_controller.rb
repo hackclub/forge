@@ -439,6 +439,10 @@ class Admin::ProjectsController < Admin::ApplicationController
   def suggest_technical_features
     return render json: { error: "You don't have review permission for this project." }, status: :forbidden unless policy(@project).review?
 
+    if @project.readme_cache.blank? && @project.repo_link.present?
+      FetchReadmeJob.perform_now(@project.id, mirror: false)
+      @project.reload
+    end
     suggestion = AiRequirementsChecker.suggest_technical_features(@project)
     audit!("project.technical_features_ai_suggestion", target: @project)
     render json: { suggestion: suggestion }
@@ -627,9 +631,11 @@ class Admin::ProjectsController < Admin::ApplicationController
       audit!("project.review_notes_saved", target: @project, metadata: { override_hours: capped })
       redirect_to admin_project_path(@project), notice: "Review notes saved."
     when "refresh_readme"
-      FetchReadmeJob.perform_later(@project.id)
+      FetchReadmeJob.perform_now(@project.id, mirror: false)
+      FetchReadmeJob.perform_later(@project.id) if HcCdnService.enabled?
       audit!("project.readme_refreshed", target: @project)
-      redirect_back fallback_location: admin_project_path(@project), notice: "Fetching latest README..."
+      notice = @project.reload.readme_cache.present? ? "README refreshed." : "Couldn't fetch a README from the repo link."
+      redirect_back fallback_location: admin_project_path(@project), notice: notice
     else
       redirect_to admin_project_path(@project), alert: "Invalid review decision."
     end

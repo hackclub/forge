@@ -8,12 +8,14 @@ class FetchReadmeJob < ApplicationJob
 
   def perform(project_id, mirror: true)
     project = Project.find_by(id: project_id)
-    return unless project&.repo_link.present?
+    repo_link = project&.repo_link.to_s.strip
+    return if repo_link.blank?
 
     result =
-      if (m = project.repo_link.match(%r{github\.com/([^/]+)/([^/]+?)(?:\.git)?(?:/|$)}))
-        fetch_github(m[1], m[2])
-      elsif (m = project.repo_link.match(%r{gitlab\.com/([^?#]+?)(?:\.git)?(?:/-/[^?#]*)?/?(?:[?#]|$)}))
+      if (m = repo_link.match(%r{github\.com/([^/?#\s]+)/([^/?#\s]+?)(?:\.git)?(?:/(tree|blob)/([^/?#\s]+)/?([^?#\s]*))?(?:[/?#\s]|$)}))
+        dir = m[3] == "blob" ? File.dirname(m[5].to_s) : m[5].to_s
+        fetch_github(m[1], m[2], ref: m[4], dir: dir.delete_suffix("/").sub(/\A\.\z/, ""))
+      elsif (m = repo_link.match(%r{gitlab\.com/([^?#\s]+?)(?:\.git)?(?:/-/[^?#\s]*)?/?(?:[?#\s]|$)}))
         fetch_gitlab(m[1].chomp("/"))
       end
     return unless result
@@ -44,18 +46,31 @@ class FetchReadmeJob < ApplicationJob
     response
   end
 
-  def fetch_github(owner, repo)
-    response = get_response("https://api.github.com/repos/#{owner}/#{repo}/readme")
+  def fetch_github(owner, repo, ref: nil, dir: nil)
+    (ref.present? && fetch_github_readme(owner, repo, ref: ref, dir: dir)) || fetch_github_readme(owner, repo)
+  end
+
+  def fetch_github_readme(owner, repo, ref: nil, dir: nil)
+    response = get_response(github_readme_url(owner, repo, ref: ref, dir: dir))
     return nil unless response.is_a?(Net::HTTPSuccess)
 
     data = JSON.parse(response.body)
     raw = data["content"]
     return nil unless raw
 
-    content = Base64.decode64(raw).force_encoding("UTF-8")
-    branch = data["target"] || fetch_github_default_branch(owner, repo) || "main"
+    content = Base64.decode64(raw).force_encoding("UTF-8").scrub
+    branch = ref.presence || fetch_github_default_branch(owner, repo) || "main"
+    readme_dir = File.dirname(data["path"].to_s)
     raw_base = "https://raw.githubusercontent.com/#{owner}/#{repo}/#{branch}"
+    raw_base += "/#{readme_dir}" unless readme_dir == "."
     { content: rewrite_relative_urls(content, raw_base) }
+  end
+
+  def github_readme_url(owner, repo, ref: nil, dir: nil)
+    url = "https://api.github.com/repos/#{owner}/#{repo}/readme"
+    url += "/#{dir}" if dir.present?
+    url += "?ref=#{CGI.escape(ref)}" if ref.present?
+    url
   end
 
   def fetch_github_default_branch(owner, repo)
@@ -78,7 +93,7 @@ class FetchReadmeJob < ApplicationJob
       next unless response.is_a?(Net::HTTPSuccess)
 
       raw_base = "https://gitlab.com/#{path}/-/raw/#{branch}"
-      return { content: rewrite_relative_urls(response.body.force_encoding("UTF-8"), raw_base) }
+      return { content: rewrite_relative_urls(response.body.force_encoding("UTF-8").scrub, raw_base) }
     end
     nil
   end
