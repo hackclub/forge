@@ -1,4 +1,5 @@
-import { Check, Clock, FileEdit, Loader2, ScrollText, Send, StickyNote, Undo2, X } from 'lucide-react'
+import { useState } from 'react'
+import { Check, Clock, FileEdit, Loader2, ScrollText, Send, Sparkles, StickyNote, Undo2, X } from 'lucide-react'
 import { Button } from '@/components/admin/ui/button'
 import { Input } from '@/components/admin/ui/input'
 import { Textarea } from '@/components/admin/ui/textarea'
@@ -120,6 +121,35 @@ export function DecisionPanel({
 
   const lockReason = canClaim ? null : 'Another reviewer holds this — take over to act'
 
+  const [featureSuggestion, setFeatureSuggestion] = useState<string | null>(null)
+  const [featureSuggestionError, setFeatureSuggestionError] = useState<string | null>(null)
+  const [suggestingFeatures, setSuggestingFeatures] = useState(false)
+
+  const suggestTechnicalFeatures = async () => {
+    setSuggestingFeatures(true)
+    setFeatureSuggestionError(null)
+    onTrack('technical_features_ai_suggestion')
+    try {
+      const res = await fetch(`/admin/projects/${project.id}/suggest_technical_features`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          Accept: 'application/json',
+          'X-CSRF-Token': document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '',
+        },
+      })
+      const body: { suggestion?: string; error?: string } = await res.json().catch(() => ({}))
+      if (body.suggestion) setFeatureSuggestion(body.suggestion)
+      else setFeatureSuggestionError(body.error ?? `The suggestion request failed (HTTP ${res.status}).`)
+    } catch (e) {
+      setFeatureSuggestionError(
+        `Could not reach the suggestion endpoint: ${e instanceof Error ? e.message : 'network error'}`,
+      )
+    } finally {
+      setSuggestingFeatures(false)
+    }
+  }
+
   return (
     <>
       <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Submit Review</h3>
@@ -166,9 +196,22 @@ export function DecisionPanel({
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs text-muted-foreground">
-            Specific technical features <span className="text-muted-foreground/60">(required to approve)</span>
-          </label>
+          <div className="flex items-center justify-between gap-2">
+            <label className="text-xs text-muted-foreground">
+              Specific technical features <span className="text-muted-foreground/60">(required to approve)</span>
+            </label>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-6 px-2 text-[11px]"
+              onClick={suggestTechnicalFeatures}
+              disabled={suggestingFeatures || !project.readme_cache}
+              title={project.readme_cache ? 'Suggest from the README' : 'No README cached for this project'}
+            >
+              {suggestingFeatures ? <Loader2 className="size-3 animate-spin" /> : <Sparkles className="size-3" />}
+              {suggestingFeatures ? 'Reading README…' : 'Suggest'}
+            </Button>
+          </div>
           <Textarea
             id="review-technical"
             value={technicalFeatures}
@@ -176,6 +219,35 @@ export function DecisionPanel({
             placeholder='Concrete implementation work only, e.g. "custom ESP32 PCB with USB-C charging, CAD case in Fusion, PID motor firmware". Not just languages or "cool project".'
             className={cn('h-16 text-sm', invalidField === 'technical' && 'ring-2 ring-red-500/60')}
           />
+          {featureSuggestion && (
+            <div className="space-y-2 rounded-md border border-border bg-muted/30 p-2">
+              <p className="text-xs">{featureSuggestion}</p>
+              <p className="text-[11px] text-muted-foreground">
+                AI suggestion from the README — verify it before using.
+              </p>
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  className="h-6 px-2 text-[11px]"
+                  onClick={() => {
+                    setTechnicalFeatures(featureSuggestion)
+                    setFeatureSuggestion(null)
+                  }}
+                >
+                  Use suggestion
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 px-2 text-[11px]"
+                  onClick={() => setFeatureSuggestion(null)}
+                >
+                  Dismiss
+                </Button>
+              </div>
+            </div>
+          )}
+          {featureSuggestionError && <p className="text-[11px] text-red-500">{featureSuggestionError}</p>}
         </div>
 
         <JournalDeflationTable

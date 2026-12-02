@@ -1,11 +1,11 @@
 class Admin::ProjectsController < Admin::ApplicationController
   include SporkProps
 
-  REVIEW_SCREEN_ACTIONS = %i[review repo_tree commit_stats changes_since_review ai_requirements_check ai_requirements_check_status check_draft_justification].freeze
+  REVIEW_SCREEN_ACTIONS = %i[review repo_tree commit_stats changes_since_review ai_requirements_check ai_requirements_check_status check_draft_justification suggest_technical_features].freeze
 
   before_action :require_projects_permission!, except: REVIEW_SCREEN_ACTIONS + [ :unflag_for_review ]
   before_action :require_review_screen_access!, only: REVIEW_SCREEN_ACTIONS
-  before_action :set_project, only: [ :show, :review, :destroy, :restore, :toggle_hidden, :toggle_shadow_ban, :toggle_staff_pick, :change_tier, :add_note, :destroy_note, :update_note, :flag_for_review, :unflag_for_review, :toggle_built, :reverse_review, :ai_requirements_check, :ai_requirements_check_status, :check_draft_justification, :repo_tree, :commit_stats, :changes_since_review, :send_checkpoint_message, :send_dm_message, :convert_review_type ]
+  before_action :set_project, only: [ :show, :review, :destroy, :restore, :toggle_hidden, :toggle_shadow_ban, :toggle_staff_pick, :change_tier, :add_note, :destroy_note, :update_note, :flag_for_review, :unflag_for_review, :toggle_built, :reverse_review, :ai_requirements_check, :ai_requirements_check_status, :check_draft_justification, :suggest_technical_features, :repo_tree, :commit_stats, :changes_since_review, :send_checkpoint_message, :send_dm_message, :convert_review_type ]
 
   def index
     scope = policy_scope(Project).includes(:user, :ships)
@@ -434,6 +434,20 @@ class Admin::ProjectsController < Admin::ApplicationController
     Sentry.capture_exception(e) if defined?(Sentry)
     render json: { result: { "overall" => "error", "message" => "The audit hit an unexpected error (#{e.class}). Try again." } },
            status: :internal_server_error
+  end
+
+  def suggest_technical_features
+    return render json: { error: "You don't have review permission for this project." }, status: :forbidden unless policy(@project).review?
+
+    suggestion = AiRequirementsChecker.suggest_technical_features(@project)
+    audit!("project.technical_features_ai_suggestion", target: @project)
+    render json: { suggestion: suggestion }
+  rescue AiRequirementsChecker::Error => e
+    render json: { error: e.message }, status: :unprocessable_entity
+  rescue StandardError => e
+    Rails.logger.error("[TechnicalFeaturesSuggestion] project=#{@project&.id.inspect} #{e.class}: #{e.message}")
+    Sentry.capture_exception(e) if defined?(Sentry)
+    render json: { error: "The suggestion hit an unexpected error (#{e.class}). Try again." }, status: :internal_server_error
   end
 
   REQUIREMENTS_CHECKER_DECISIONS = %w[requirements_met return].freeze
