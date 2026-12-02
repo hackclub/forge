@@ -162,6 +162,8 @@ module AiRequirementsChecker
       ## Example
       Custom jammer board built using the ESP32-S3 WROOM, touch screen display, two USB-C ports. Custom PCB + CAD and custom firmware with battery charging.
 
+      Do not use - or M Dashes in your reply, and make sure it's not overly complicated and doesn't sound AI
+
       ## Project
       - Name: #{project.name}
       - Subtitle: #{project.subtitle.presence || '(none)'}
