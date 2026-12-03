@@ -5,14 +5,25 @@ class FetchReadmeJob < ApplicationJob
   OPEN_TIMEOUT = 5
   READ_TIMEOUT = 10
   MAX_MIRRORED_IMAGES = 25
+  MAX_RAW_README_BYTES = 1.megabyte
+  RAW_README_HOSTS = %w[raw.githubusercontent.com gist.githubusercontent.com gitlab.com codeberg.org].freeze
 
-  def perform(project_id, mirror: true)
+  def self.valid_raw_url?(url)
+    uri = URI.parse(url.to_s.strip)
+    uri.is_a?(URI::HTTPS) && RAW_README_HOSTS.include?(uri.host&.downcase)
+  rescue URI::InvalidURIError
+    false
+  end
+
+  def perform(project_id, mirror: true, raw_url: nil)
     project = Project.find_by(id: project_id)
     repo_link = project&.repo_link.to_s.strip
-    return if repo_link.blank?
+    return if project.nil? || (repo_link.blank? && raw_url.blank?)
 
     result =
-      if (m = repo_link.match(%r{github\.com/([^/?#\s]+)/([^/?#\s]+?)(?:\.git)?(?:/(tree|blob)/([^/?#\s]+)/?([^?#\s]*))?(?:[/?#\s]|$)}))
+      if raw_url.present?
+        fetch_raw(raw_url.strip)
+      elsif (m = repo_link.match(%r{github\.com/([^/?#\s]+)/([^/?#\s]+?)(?:\.git)?(?:/(tree|blob)/([^/?#\s]+)/?([^?#\s]*))?(?:[/?#\s]|$)}))
         dir = m[3] == "blob" ? File.dirname(m[5].to_s) : m[5].to_s
         fetch_github(m[1], m[2], ref: m[4], dir: dir.delete_suffix("/").sub(/\A\.\z/, ""))
       elsif (m = repo_link.match(%r{gitlab\.com/([^?#\s]+?)(?:\.git)?(?:/-/[^?#\s]*)?/?(?:[?#\s]|$)}))
@@ -44,6 +55,21 @@ class FetchReadmeJob < ApplicationJob
       Rails.logger.warn("FetchReadmeJob: #{response.code} from #{uri.host}#{uri.path}")
     end
     response
+  end
+
+  def fetch_raw(url)
+    return nil unless self.class.valid_raw_url?(url)
+
+    response = get_response(url)
+    return nil unless response.is_a?(Net::HTTPSuccess)
+    return nil if response.body.to_s.bytesize > MAX_RAW_README_BYTES
+
+    content = response.body.to_s.force_encoding("UTF-8").scrub
+    return nil if content.blank?
+
+    uri = URI(url)
+    raw_base = "#{uri.scheme}://#{uri.host}#{File.dirname(uri.path)}".delete_suffix("/")
+    { content: rewrite_relative_urls(content, raw_base) }
   end
 
   def fetch_github(owner, repo, ref: nil, dir: nil)
