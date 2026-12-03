@@ -18,6 +18,7 @@
 #               release_admin_review_session POST   /admin/review_sessions/:id/release(.:format)                                                      admin/review_sessions#release
 #                       review_admin_project POST   /admin/projects/:id/review(.:format)                                                              admin/projects#review
 #    check_draft_justification_admin_project POST   /admin/projects/:id/check_draft_justification(.:format)                                           admin/projects#check_draft_justification
+#   suggest_technical_features_admin_project POST   /admin/projects/:id/suggest_technical_features(.:format)                                          admin/projects#suggest_technical_features
 #                      restore_admin_project POST   /admin/projects/:id/restore(.:format)                                                             admin/projects#restore
 #                toggle_hidden_admin_project POST   /admin/projects/:id/toggle_hidden(.:format)                                                       admin/projects#toggle_hidden
 #            toggle_shadow_ban_admin_project POST   /admin/projects/:id/toggle_shadow_ban(.:format)                                                   admin/projects#toggle_shadow_ban
@@ -39,6 +40,8 @@
 #              flag_for_review_admin_project POST   /admin/projects/:id/flag_for_review(.:format)                                                     admin/projects#flag_for_review
 #            unflag_for_review_admin_project POST   /admin/projects/:id/unflag_for_review(.:format)                                                   admin/projects#unflag_for_review
 #                             admin_projects GET    /admin/projects(.:format)                                                                         admin/projects#index
+#                                            POST   /admin/projects(.:format)                                                                         admin/projects#create
+#                          new_admin_project GET    /admin/projects/new(.:format)                                                                     admin/projects#new
 #                              admin_project GET    /admin/projects/:id(.:format)                                                                     admin/projects#show
 #                                            DELETE /admin/projects/:id(.:format)                                                                     admin/projects#destroy
 #                    update_roles_admin_user PATCH  /admin/users/:id/update_roles(.:format)                                                           admin/users#update_roles
@@ -128,6 +131,16 @@
 #                            admin_nda_check POST   /admin/nda_check(.:format)                                                                        admin/nda_checks#create
 #                          refresh_admin_nda POST   /admin/nda/refresh(.:format)                                                                      admin/nda#refresh
 #                                  admin_nda GET    /admin/nda(.:format)                                                                              admin/nda#show
+#                                admin_spork GET    /admin/spork(.:format)                                                                            admin/spork#index
+#                          admin_spork_sweep POST   /admin/spork/sweep(.:format)                                                                      admin/spork#sweep
+#                         admin_spork_screen POST   /admin/spork/screen/:project_id(.:format)                                                         admin/spork#screen
+#                       admin_spork_innocent POST   /admin/spork/innocent/:project_id(.:format)                                                       admin/spork#innocent
+#                admin_spork_unmark_innocent POST   /admin/spork/unmark_innocent/:project_id(.:format)                                                admin/spork#unmark_innocent
+#                 admin_spork_start_checking POST   /admin/spork/checking/:project_id(.:format)                                                       admin/spork#start_checking
+#                  admin_spork_stop_checking POST   /admin/spork/stop_checking/:project_id(.:format)                                                  admin/spork#stop_checking
+#                           admin_spork_flag POST   /admin/spork/flag/:project_id(.:format)                                                           admin/spork#flag
+#                         admin_spork_lookup POST   /admin/spork/lookup(.:format)                                                                     admin/spork#lookup
+#                  admin_spork_lookup_status GET    /admin/spork/lookup/:token(.:format)                                                              admin/spork#lookup_status
 #                              admin_metrics GET    /admin/metrics(.:format)                                                                          admin/metrics#index
 #                        admin_airtable_sync GET    /admin/airtable_sync(.:format)                                                                    admin/airtable_sync#index
 #                admin_airtable_sync_recheck POST   /admin/airtable_sync/recheck(.:format)                                                            admin/airtable_sync#recheck
@@ -244,6 +257,7 @@
 #                                            PUT    /projects/:project_id/collaborators/:id(.:format)                                                 project_collaborators#update
 #                                            DELETE /projects/:project_id/collaborators/:id(.:format)                                                 project_collaborators#destroy
 #                               project_view POST   /projects/:project_id/view(.:format)                                                              projects/views#create
+#                 project_fabricate_transfer POST   /projects/:project_id/fabricate_transfer(.:format)                                                projects/fabricate_transfers#create
 #                              project_reels GET    /projects/:project_id/reels(.:format)                                                             reels#manage
 #                                            POST   /projects/:project_id/reels(.:format)                                                             reels#create
 #                           new_project_reel GET    /projects/:project_id/reels/new(.:format)                                                         reels#new
