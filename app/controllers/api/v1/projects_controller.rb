@@ -24,7 +24,7 @@ class Api::V1::ProjectsController < Api::V1::BaseController
   end
 
   def show
-    @project = Project.kept.includes(:user, :devlogs, :kudos).find(params[:id])
+    @project = Project.kept.includes(:user, :devlogs, :kudos, fabricate_transfer: :user).find(params[:id])
 
     render json: {
       data: serialize_project(@project, full: true)
@@ -69,12 +69,27 @@ class Api::V1::ProjectsController < Api::V1::BaseController
           title: d.title,
           content: d.content,
           time_spent: d.time_spent,
+          seconds: (d.parsed_hours.to_f * 3600).round,
+          author_id: d.user_id,
           created_at: d.created_at.iso8601
         }
       end
       data[:kudos_count] = project.kudos.size
+      data[:fabricate_transfer] = serialize_fabricate_transfer(project.fabricate_transfer)
     end
 
     data
+  end
+
+  # Fabricate imports a moved project for whoever signs in there with this Slack ID.
+  def serialize_fabricate_transfer(transfer)
+    return unless transfer
+
+    {
+      moved_at: transfer.created_at.iso8601,
+      stage: transfer.stage,
+      payable_devlogs: transfer.payable_build_seconds.map { |id, seconds| { id:, seconds: } },
+      owner: { id: transfer.user.id, slack_id: transfer.user.slack_id, display_name: transfer.user.display_name }
+    }
   end
 end

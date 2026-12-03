@@ -119,6 +119,7 @@ class Project < ApplicationRecord
   has_many :collaboration_invites, dependent: :destroy
   has_many :project_payouts, dependent: :destroy
   has_one :spork_check, dependent: :destroy
+  has_one :fabricate_transfer, class_name: "ProjectFabricateTransfer", dependent: :destroy
   has_one_attached :cover_image
 
   after_commit :sync_to_airtable, on: [ :create, :update ], if: -> { approved? && saved_change_to_status? && !airtable_sent? }
@@ -223,7 +224,27 @@ class Project < ApplicationRecord
   end
 
   def reviewable?
-    draft? || returned? || pitch_approved?
+    (draft? || returned? || pitch_approved?) && !fabricate_transfer
+  end
+
+  # A build moves once Forge can't take it: an approved design with no build
+  # review once creation is closed, or an unsubmitted build review once the
+  # fabricate_build_review_transfers flag is on. A design moves once the
+  # fabricate_design_transfers flag is on, if Forge never approved or funded it.
+  def fabricate_transfer_stage
+    return if discarded? || fabricate_transfer || flagged_for_review?
+
+    if build_review?
+      "build" if (draft? || returned?) && ProjectFabricateTransfer.build_reviews_open?
+    elsif approved?
+      "build" if !built? && !Project.kept.build_reviews.exists?(linked_project_id: id) && self.class.creation_closed?
+    elsif (draft? || returned? || pitch_draft? || pitch_approved?) && ProjectFabricateTransfer.designs_open? && !has_fulfilled_direct_grant?
+      "design"
+    end
+  end
+
+  def transferable_to_fabricate?
+    fabricate_transfer_stage.present?
   end
 
   AI_CHECK_STALE_AFTER = 4.minutes
@@ -464,6 +485,8 @@ class Project < ApplicationRecord
       errors.add(:linked_project_id, "must be your own project")
     elsif !target.approved?
       errors.add(:linked_project_id, "must be an approved project")
+    elsif target.fabricate_transfer
+      errors.add(:linked_project_id, "has moved to Fabricate")
     end
   end
 
