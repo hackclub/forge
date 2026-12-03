@@ -3,7 +3,18 @@ import Markdown from 'react-markdown'
 import rehypeRaw from 'rehype-raw'
 import rehypeSanitize from 'rehype-sanitize'
 import remarkGfm from 'remark-gfm'
-import { ArrowUpDown, Check, ChevronRight, ChevronsDownUp, ChevronsUpDown, Clock, Copy, RefreshCw } from 'lucide-react'
+import {
+  ArrowUpDown,
+  Check,
+  ChevronRight,
+  ChevronsDownUp,
+  ChevronsUpDown,
+  Clock,
+  Copy,
+  Loader2,
+  RefreshCw,
+  Sparkles,
+} from 'lucide-react'
 import { Badge } from '@/components/admin/ui/badge'
 import { Button } from '@/components/admin/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/admin/ui/tabs'
@@ -17,6 +28,12 @@ import { ChangesSinceReview } from './ChangesSinceReview'
 import { NotesPanel } from './NotesPanel'
 import ManualReadmeLink from '@/components/admin/ManualReadmeLink'
 import type { AiCheckResult, ReviewNote, ReviewProject } from './types'
+
+export interface JournalHoursSuggestion {
+  id: number
+  suggested_hours: number
+  reason: string
+}
 
 function CopyJournalButton({ url, label }: { url: string; label: string }) {
   const [copied, setCopied] = useState(false)
@@ -90,6 +107,8 @@ export function ContentTabs({
   onValueChange,
   currentUserId,
   isSuperadmin,
+  onApplyHoursSuggestion,
+  onTrack,
 }: {
   project: ReviewProject
   notes: ReviewNote[]
@@ -104,6 +123,8 @@ export function ContentTabs({
   onValueChange: (v: string) => void
   currentUserId: number
   isSuperadmin: boolean
+  onApplyHoursSuggestion: (entries: JournalHoursSuggestion[]) => void
+  onTrack: (button: string) => void
 }) {
   const origin = typeof window !== 'undefined' ? window.location.origin : 'https://forge.hackclub.com'
   const isGitJournal = project.devlog_mode === 'git'
@@ -122,6 +143,49 @@ export function ContentTabs({
   const allOpen = project.devlogs.length > 0 && openEntries.size === project.devlogs.length
   const orderedDevlogs = journalNewestFirst ? [...project.devlogs].reverse() : project.devlogs
   const tierOne = project.review_tier === 'tier_1'
+  const [hoursSummary, setHoursSummary] = useState<string | null>(null)
+  const [hoursSuggestions, setHoursSuggestions] = useState<Record<number, JournalHoursSuggestion>>({})
+  const [hoursSuggestionError, setHoursSuggestionError] = useState<string | null>(null)
+  const [suggestingHours, setSuggestingHours] = useState(false)
+  const suggestedEntries = Object.values(hoursSuggestions)
+  const suggestedTotal = suggestedEntries.reduce((sum, e) => sum + e.suggested_hours, 0)
+  const claimedTotal = project.devlogs.reduce((sum, e) => sum + (e.time_hours ?? 0), 0)
+
+  const suggestJournalHours = async () => {
+    setSuggestingHours(true)
+    setHoursSuggestionError(null)
+    onTrack('journal_hours_ai_suggestion')
+    try {
+      const res = await fetch(`/admin/projects/${project.id}/suggest_journal_hours`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          Accept: 'application/json',
+          'X-CSRF-Token': document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '',
+        },
+      })
+      const body: { summary?: string; entries?: JournalHoursSuggestion[]; error?: string } = await res
+        .json()
+        .catch(() => ({}))
+      if (body.entries) {
+        setHoursSummary(body.summary ?? null)
+        setHoursSuggestions(Object.fromEntries(body.entries.map((e) => [e.id, e])))
+      } else {
+        setHoursSuggestionError(body.error ?? `The suggestion request failed (HTTP ${res.status}).`)
+      }
+    } catch (e) {
+      setHoursSuggestionError(
+        `Could not reach the suggestion endpoint: ${e instanceof Error ? e.message : 'network error'}`,
+      )
+    } finally {
+      setSuggestingHours(false)
+    }
+  }
+
+  const clearHoursSuggestion = () => {
+    setHoursSummary(null)
+    setHoursSuggestions({})
+  }
 
   return (
     <Tabs value={value} onValueChange={onValueChange} className="w-full">
@@ -157,8 +221,46 @@ export function ContentTabs({
             {allOpen ? <ChevronsDownUp className="size-3.5" /> : <ChevronsUpDown className="size-3.5" />}
             {allOpen ? 'Collapse all' : 'Expand all'}
           </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={suggestJournalHours}
+            disabled={suggestingHours || project.devlogs.length === 0}
+            title="Suggest realistic hours for a beginner from the journal and lapses"
+          >
+            {suggestingHours ? <Loader2 className="size-3.5 animate-spin" /> : <Sparkles className="size-3.5" />}
+            {suggestingHours ? 'Reading journal…' : 'Suggest hours'}
+          </Button>
           {journalUrl && <CopyJournalButton url={journalUrl} label="Copy JOURNAL.md link" />}
         </div>
+        {hoursSuggestionError && <p className="mb-2 text-[11px] text-red-500">{hoursSuggestionError}</p>}
+        {suggestedEntries.length > 0 && (
+          <div className="mb-2 space-y-2 rounded-md border border-border bg-muted/30 p-2">
+            <p className="font-mono text-xs">
+              <span className="text-muted-foreground">{claimedTotal.toFixed(1)}h claimed → </span>
+              <span className="font-semibold">{suggestedTotal.toFixed(1)}h suggested</span>
+            </p>
+            {hoursSummary && <p className="text-xs">{hoursSummary}</p>}
+            <p className="text-[11px] text-muted-foreground">
+              AI suggestion from the journal text and lapse links — verify it before using.
+            </p>
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                className="h-6 px-2 text-[11px]"
+                onClick={() => {
+                  onApplyHoursSuggestion(suggestedEntries)
+                  onTrack('journal_hours_ai_suggestion_applied')
+                }}
+              >
+                Apply to hours table
+              </Button>
+              <Button variant="ghost" size="sm" className="h-6 px-2 text-[11px]" onClick={clearHoursSuggestion}>
+                Dismiss
+              </Button>
+            </div>
+          </div>
+        )}
         {project.devlogs.length === 0 ? (
           <p className="text-sm text-muted-foreground p-3">No devlog entries yet.</p>
         ) : (
@@ -216,12 +318,31 @@ export function ContentTabs({
                       </a>
                     </Fragment>
                   ))}
+                  {hoursSuggestions[entry.id] && (
+                    <>
+                      <span className="text-muted-foreground">·</span>
+                      <span
+                        className={cn(
+                          'flex items-center gap-1 font-mono',
+                          hoursSuggestions[entry.id].suggested_hours < (entry.time_hours ?? 0) - 0.001
+                            ? 'text-amber-600 dark:text-amber-400'
+                            : 'text-muted-foreground',
+                        )}
+                      >
+                        <Sparkles className="size-3" />
+                        {hoursSuggestions[entry.id].suggested_hours.toFixed(1)}h suggested
+                      </span>
+                    </>
+                  )}
                   {entry.content_lost && <Badge variant="destructive">Content vanished</Badge>}
                   {!entry.content_lost && !entry.meets_requirements && (
                     <Badge variant="warning">Below requirements</Badge>
                   )}
                   {!isGitJournal && <CopyDevlogLink url={`${origin}/projects/${project.id}/devlogs/${entry.id}`} />}
                 </div>
+                {hoursSuggestions[entry.id]?.reason && (
+                  <p className="text-[11px] text-muted-foreground italic">{hoursSuggestions[entry.id].reason}</p>
+                )}
                 {openEntries.has(entry.id) ? (
                   <div className="markdown-content text-sm">
                     <Markdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw, rehypeSanitize]}>
