@@ -42,4 +42,24 @@ class FetchReadmeJobTest < ActiveSupport::TestCase
     end
     assert_equal markdown, result
   end
+
+  test "valid_raw_url? only allows https links on known raw hosts" do
+    assert FetchReadmeJob.valid_raw_url?("https://raw.githubusercontent.com/a/b/main/README.md")
+    assert FetchReadmeJob.valid_raw_url?("https://gitlab.com/a/b/-/raw/main/README.md")
+    assert_not FetchReadmeJob.valid_raw_url?("http://raw.githubusercontent.com/a/b/main/README.md")
+    assert_not FetchReadmeJob.valid_raw_url?("https://169.254.169.254/latest/meta-data")
+    assert_not FetchReadmeJob.valid_raw_url?("https://raw.githubusercontent.com.evil.com/x")
+    assert_not FetchReadmeJob.valid_raw_url?("not a url")
+  end
+
+  test "fetch_raw rewrites relative images against the link's directory" do
+    job = FetchReadmeJob.new
+    response = Net::HTTPOK.new("1.1", "200", "OK")
+    response.instance_variable_set(:@read, true)
+    response.instance_variable_set(:@body, "# Hi\n![pic](img/a.png)")
+    job.define_singleton_method(:get_response) { |_url| response }
+
+    result = job.send(:fetch_raw, "https://raw.githubusercontent.com/a/b/main/docs/README.md")
+    assert_includes result[:content], "![pic](https://raw.githubusercontent.com/a/b/main/docs/img/a.png)"
+  end
 end

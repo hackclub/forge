@@ -39,6 +39,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/admin/ui/alert-dialog'
 import AdminReviewTimeline, { type ReviewEvent } from '@/components/admin/AdminReviewTimeline'
+import ManualReadmeLink from '@/components/admin/ManualReadmeLink'
 import SporkCard, { type SporkCheckDetail } from '@/components/admin/SporkCard'
 import { cn } from '@/components/admin/lib/cn'
 import type { AdminProjectDetail, ProjectStatus, SharedProps } from '@/types'
@@ -93,6 +94,21 @@ export default function AdminProjectsShow({
   const [feedback, setFeedback] = useState('')
   const [noteContent, setNoteContent] = useState('')
   const [refreshingReadme, setRefreshingReadme] = useState(false)
+  const refreshReadme = (readmeUrl?: string) => {
+    setRefreshingReadme(true)
+    router.post(
+      `/admin/projects/${project.id}/review`,
+      { decision: 'refresh_readme', readme_url: readmeUrl },
+      {
+        preserveScroll: true,
+        onFinish: () => {
+          setTimeout(() => {
+            router.reload({ only: ['project'], onFinish: () => setRefreshingReadme(false) })
+          }, 1500)
+        },
+      },
+    )
+  }
   const [overrideHours, setOverrideHours] = useState<string>(
     project.override_hours != null ? String(project.override_hours) : '',
   )
@@ -516,26 +532,7 @@ export default function AdminProjectsShow({
                     {project.readme_fetched_at && (
                       <span className="text-xs text-muted-foreground">Fetched {project.readme_fetched_at}</span>
                     )}
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={refreshingReadme}
-                      onClick={() => {
-                        setRefreshingReadme(true)
-                        router.post(
-                          `/admin/projects/${project.id}/review`,
-                          { decision: 'refresh_readme' },
-                          {
-                            preserveScroll: true,
-                            onFinish: () => {
-                              setTimeout(() => {
-                                router.reload({ only: ['project'], onFinish: () => setRefreshingReadme(false) })
-                              }, 1500)
-                            },
-                          },
-                        )
-                      }}
-                    >
+                    <Button variant="outline" size="sm" disabled={refreshingReadme} onClick={() => refreshReadme()}>
                       <RefreshCw className={cn('size-3.5', refreshingReadme && 'animate-spin')} />
                       {refreshingReadme ? 'Fetching…' : 'Refresh'}
                     </Button>
@@ -549,7 +546,12 @@ export default function AdminProjectsShow({
                       </Markdown>
                     </div>
                   ) : (
-                    <p className="text-sm text-muted-foreground">No README fetched yet.</p>
+                    <div className="space-y-3">
+                      <p className="text-sm text-muted-foreground">
+                        No README fetched yet. If the fetch keeps failing, paste the raw README link to sync it.
+                      </p>
+                      <ManualReadmeLink busy={refreshingReadme} onSubmit={refreshReadme} />
+                    </div>
                   )}
                 </CardContent>
               </Card>

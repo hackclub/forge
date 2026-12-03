@@ -631,10 +631,21 @@ class Admin::ProjectsController < Admin::ApplicationController
       audit!("project.review_notes_saved", target: @project, metadata: { override_hours: capped })
       redirect_to admin_project_path(@project), notice: "Review notes saved."
     when "refresh_readme"
-      FetchReadmeJob.perform_now(@project.id, mirror: false)
-      FetchReadmeJob.perform_later(@project.id) if HcCdnService.enabled?
-      audit!("project.readme_refreshed", target: @project)
-      notice = @project.reload.readme_cache.present? ? "README refreshed." : "Couldn't fetch a README from the repo link."
+      raw_url = params[:readme_url].to_s.strip.presence
+      if raw_url && !FetchReadmeJob.valid_raw_url?(raw_url)
+        redirect_back fallback_location: admin_project_path(@project),
+                      alert: "README link must be an https raw file link (#{FetchReadmeJob::RAW_README_HOSTS.join(', ')})."
+        return
+      end
+      FetchReadmeJob.perform_now(@project.id, mirror: false, raw_url: raw_url)
+      FetchReadmeJob.perform_later(@project.id, raw_url: raw_url) if HcCdnService.enabled?
+      audit!("project.readme_refreshed", target: @project, metadata: raw_url ? { readme_url: raw_url } : {})
+      notice =
+        if @project.reload.readme_cache.present?
+          "README refreshed."
+        else
+          raw_url ? "Couldn't fetch a README from that link." : "Couldn't fetch a README from the repo link."
+        end
       redirect_back fallback_location: admin_project_path(@project), notice: notice
     else
       redirect_to admin_project_path(@project), alert: "Invalid review decision."

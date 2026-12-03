@@ -15,6 +15,7 @@ import { AiCheckPanel } from './AiCheckPanel'
 import { RepoTree } from './RepoTree'
 import { ChangesSinceReview } from './ChangesSinceReview'
 import { NotesPanel } from './NotesPanel'
+import ManualReadmeLink from '@/components/admin/ManualReadmeLink'
 import type { AiCheckResult, ReviewNote, ReviewProject } from './types'
 
 function CopyJournalButton({ url, label }: { url: string; label: string }) {
@@ -94,7 +95,7 @@ export function ContentTabs({
   notes: ReviewNote[]
   reviewHistory: ReviewEvent[]
   readmeRefreshing: boolean
-  onRefreshReadme: () => void
+  onRefreshReadme: (readmeUrl?: string) => void
   aiResult: AiCheckResult | null
   aiRanAt: string | null
   aiChecking: boolean
@@ -252,7 +253,7 @@ export function ContentTabs({
           <div className="rounded-md border border-border bg-card p-3">
             <div className="flex items-center justify-between mb-2">
               <p className="text-xs text-muted-foreground">Fetched {project.readme_fetched_at || '—'}</p>
-              <Button variant="outline" size="sm" disabled={readmeRefreshing} onClick={onRefreshReadme}>
+              <Button variant="outline" size="sm" disabled={readmeRefreshing} onClick={() => onRefreshReadme()}>
                 <RefreshCw className={cn('size-3.5', readmeRefreshing && 'animate-spin')} />
                 {readmeRefreshing ? 'Fetching…' : 'Refresh'}
               </Button>
@@ -267,15 +268,18 @@ export function ContentTabs({
           <div className="rounded-md border border-border bg-card p-6 text-center space-y-3">
             <p className="text-sm text-muted-foreground">
               {project.repo_link
-                ? 'No README cached yet — pull it now.'
-                : "No repository linked, so there's no README to fetch."}
+                ? 'No README cached yet — pull it now, or paste the raw README link if the fetch fails.'
+                : 'No repository linked — paste the raw README link to sync it.'}
             </p>
             {project.repo_link && (
-              <Button onClick={onRefreshReadme} disabled={readmeRefreshing}>
+              <Button onClick={() => onRefreshReadme()} disabled={readmeRefreshing}>
                 <RefreshCw className={cn('size-4', readmeRefreshing && 'animate-spin')} />
                 {readmeRefreshing ? 'Fetching…' : 'Cache README'}
               </Button>
             )}
+            <div className="flex justify-center">
+              <ManualReadmeLink busy={readmeRefreshing} onSubmit={onRefreshReadme} />
+            </div>
           </div>
         )}
       </TabsContent>

@@ -178,22 +178,25 @@ export default function AdminReviewsShow({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const refreshReadme = useCallback(() => {
-    track('refresh_readme')
-    setReadmeRefreshing(true)
-    router.post(
-      `/admin/projects/${project.id}/review`,
-      { decision: 'refresh_readme' },
-      {
-        ...STAY_ON_PAGE,
-        onFinish: () => {
-          setTimeout(() => {
-            router.reload({ only: ['project'], onFinish: () => setReadmeRefreshing(false) })
-          }, 1500)
+  const refreshReadme = useCallback(
+    (readmeUrl?: string) => {
+      track('refresh_readme')
+      setReadmeRefreshing(true)
+      router.post(
+        `/admin/projects/${project.id}/review`,
+        { decision: 'refresh_readme', readme_url: readmeUrl },
+        {
+          ...STAY_ON_PAGE,
+          onFinish: () => {
+            setTimeout(() => {
+              router.reload({ only: ['project'], onFinish: () => setReadmeRefreshing(false) })
+            }, 1500)
+          },
         },
-      },
-    )
-  }, [project.id, track])
+      )
+    },
+    [project.id, track],
+  )
 
   const requirementsOnly = !can.review && can.requirements_check
   const checklistStorageKey = `review:checklist:${project.id}`
