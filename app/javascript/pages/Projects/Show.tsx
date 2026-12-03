@@ -12,6 +12,7 @@ import CoverImageCropper, { type CropRegion } from '@/components/CoverImageCropp
 import LapseUrlsInput from '@/components/LapseUrlsInput'
 import TimeSpentHint from '@/components/TimeSpentHint'
 import MacondoImportPrompt from '@/components/MacondoImportPrompt'
+import FabricateTransfer from '@/components/FabricateTransfer'
 
 function isSafeUrl(url: string | null): boolean {
   if (!url) return false
@@ -335,6 +336,7 @@ export default function ProjectsShow({
     create_subproject: boolean
     leave: boolean
     confirm_macondo_tier: boolean
+    transfer_to_fabricate: boolean
     view_rejected_devlogs: boolean
   }
   is_admin_view: boolean
@@ -906,6 +908,17 @@ export default function ProjectsShow({
               >
                 <span className="material-symbols-outlined text-sm">move_down</span>
                 Project Imported from Macondo
+              </a>
+            )}
+            {project.fabricate_transfer && (
+              <a
+                href={project.fabricate_transfer.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="bg-emerald-500/10 text-emerald-300 hover:text-emerald-200 px-3 py-1 text-[10px] uppercase font-bold tracking-widest flex items-center gap-1.5 transition-colors"
+              >
+                <span className="material-symbols-outlined text-sm">move_up</span>
+                {project.fabricate_transfer.stage === 'build' ? 'Build Moved to Fabricate' : 'Moved to Fabricate'}
               </a>
             )}
           </div>
@@ -2196,6 +2209,15 @@ export default function ProjectsShow({
                   : "Add devlog entries as you build. When you're done, submit the project for review."}
               </p>
             </div>
+          )}
+
+          {can.transfer_to_fabricate && project.fabricate_transfer_stage && (
+            <FabricateTransfer
+              projectId={project.id}
+              projectName={project.name}
+              stage={project.fabricate_transfer_stage}
+              approvedDesign={!project.build_review && isApproved}
+            />
           )}
 
           {can.update &&

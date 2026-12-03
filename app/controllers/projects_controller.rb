@@ -32,6 +32,7 @@ class ProjectsController < ApplicationController
         create_subproject: current_user.present? && !Project.creation_closed? && policy(@project).create_subproject?,
         leave: current_user.present? && @project.member?(current_user) && @project.user_id != current_user.id,
         confirm_macondo_tier: current_user.present? && policy(@project).confirm_macondo_tier?,
+        transfer_to_fabricate: current_user.present? && policy(@project).transfer_to_fabricate?,
         view_rejected_devlogs: @project.rejected? && can_view_devlogs?(@project)
       },
       hackatime_enabled: HackatimeService.enabled?,
@@ -589,6 +590,7 @@ class ProjectsController < ApplicationController
     user.projects
       .kept
       .where(status: :approved, build_review: false)
+      .where.missing(:fabricate_transfer)
       .where.not(id: linked_ids)
       .order(created_at: :desc)
       .map { |p| { id: p.id, name: p.name } }
@@ -627,6 +629,8 @@ class ProjectsController < ApplicationController
       built_at: project.built_at&.strftime("%b %d, %Y"),
       build_proof_url: project.build_proof_url,
       build_review: project.build_review,
+      fabricate_transfer: project.fabricate_transfer && { url: project.fabricate_transfer.fabricate_url, stage: project.fabricate_transfer.stage },
+      fabricate_transfer_stage: project.user_id == current_user&.id ? project.fabricate_transfer_stage : nil,
       linked_project: project.linked_project ? { id: project.linked_project.id, name: project.linked_project.name } : nil,
       parent_project: project.parent_project && policy(project.parent_project).show? ? { id: project.parent_project.id, name: project.parent_project.name, coin_rate: project.parent_project.coin_rate, approved: project.parent_project.approved? } : nil,
       subprojects: project.subprojects.kept.order(:created_at).select { |sub| policy(sub).show? }.map { |sub| { id: sub.id, name: sub.name, tier: sub.tier, status: sub.status } },

@@ -618,6 +618,7 @@ Rails.application.routes.draw do
     resources :collaboration_invites, only: [ :create, :destroy ], path: "invites"
     resources :collaborators, only: [ :update, :destroy ], controller: "project_collaborators"
     resource :view, only: [ :create ], module: :projects, controller: "views"
+    resource :fabricate_transfer, only: [ :create ], module: :projects
     resources :reels, only: [ :new, :create ] do
       collection do
         get "", action: :manage, as: ""
