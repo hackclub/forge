@@ -25,7 +25,6 @@
 class ProjectFabricateTransfer < ApplicationRecord
   BASE_URL = ENV.fetch("FABRICATE_BASE_URL", "https://fabricate.hackclub.com").freeze
   OVERVIEW_URL = "#{BASE_URL}/docs/overview".freeze
-  SHIPS_CLOSE_AT = Time.find_zone!("Eastern Time (US & Canada)").local(2027, 1, 1).freeze
   STAGES = %w[build design].freeze
 
   has_paper_trail
@@ -36,8 +35,12 @@ class ProjectFabricateTransfer < ApplicationRecord
   validates :project_id, uniqueness: true
   validates :stage, inclusion: { in: STAGES }
 
-  def self.ships_closed?
-    Time.current >= SHIPS_CLOSE_AT
+  def self.build_reviews_open?
+    FeatureFlag.enabled?("fabricate_build_review_transfers")
+  end
+
+  def self.designs_open?
+    FeatureFlag.enabled?("fabricate_design_transfers")
   end
 
   def fabricate_url = "#{BASE_URL}/imports/forge/#{project_id}"
