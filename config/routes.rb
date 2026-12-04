@@ -349,6 +349,7 @@ Rails.application.routes.draw do
           post :review
       post :check_draft_justification
           post :suggest_technical_features
+          post :suggest_journal_hours
           post :restore
           post :toggle_hidden
           post :toggle_shadow_ban

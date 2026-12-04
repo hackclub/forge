@@ -90,6 +90,28 @@ module AiRequirementsChecker
     additionalProperties: false
   }.freeze
 
+  JOURNAL_HOURS_SCHEMA = {
+    type: "object",
+    properties: {
+      summary: { type: "string" },
+      entries: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            id: { type: "integer" },
+            suggested_hours: { type: "number" },
+            reason: { type: "string" }
+          },
+          required: %w[id suggested_hours reason],
+          additionalProperties: false
+        }
+      }
+    },
+    required: %w[summary entries],
+    additionalProperties: false
+  }.freeze
+
   def run(project)
     ensure_configured!
 
@@ -170,6 +192,55 @@ module AiRequirementsChecker
 
       ### README
       #{project.readme_cache.to_s.truncate(6000)}
+    PROMPT
+  end
+
+  def suggest_journal_hours(project)
+    devlogs = project.devlogs.reorder(created_at: :asc).to_a
+    raise Error, "This project has no journal entries to suggest hours for." if devlogs.empty?
+
+    claimed = devlogs.to_h { |d| [ d.id, d.time_hours.to_f ] }
+    result = complete_json(journal_hours_prompt(project, devlogs), schema: JOURNAL_HOURS_SCHEMA)
+    entries = Array(result["entries"]).filter_map do |entry|
+      id = entry["id"].to_i
+      next unless claimed.key?(id)
+
+      { id: id, suggested_hours: entry["suggested_hours"].to_f.clamp(0, claimed[id]).round(2), reason: entry["reason"].to_s.strip }
+    end
+
+    { summary: result["summary"].to_s.strip, entries: entries }
+  end
+
+  def journal_hours_prompt(project, devlogs)
+    entries = devlogs.map do |d|
+      <<~ENTRY
+        ### Entry #{d.id}: #{d.title}
+        - Date: #{d.created_at.to_date}
+        - Claimed: #{d.time_hours.to_f.round(2)}h (#{d.time_spent.presence || 'no time string'})
+        - Timelapse (Lapse) links: #{d.lapse_urls.size}
+
+        #{d.content.to_s.truncate(3000)}
+      ENTRY
+    end.join("\n")
+
+    <<~PROMPT
+      You are helping a Hack Club Forge reviewer decide how many hours to approve for each journal entry of a hardware project. Builders are teenagers (13 to 18) and many are beginners, so allow for slow progress, learning time, debugging, reading datasheets and redoing work. Do not deflate just because an expert would be faster.
+
+      For each entry, estimate how long the work it actually describes would realistically take a beginner, and suggest approved hours. Never suggest more than the claimed hours. Keep the claimed hours when they are plausible for the described work. Deflate when the entry is vague, describes far less work than claimed, repeats earlier entries, covers writing or documenting rather than building, or claims time that does not match the detail given.
+
+      Entries with Lapse timelapse links have recorded proof of time, so trust their claimed hours much more and only deflate them if the claim is wildly out of line with the work described. Entries without a timelapse need the written detail to back the hours up.
+
+      Give a short reason for every entry, under 25 words, in plain language a reviewer can paste into a justification. When you keep the claimed hours, say why briefly. Also give a one or two sentence overall summary. Do not use dashes or em dashes and do not sound like AI.
+
+      Echo back each entry's exact id.
+
+      ## Project
+      - Name: #{project.name}
+      - Subtitle: #{project.subtitle.presence || '(none)'}
+      - Tier: #{project.tier}
+
+      ## Journal entries (oldest first)
+      #{entries}
     PROMPT
   end
 

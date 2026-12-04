@@ -12,7 +12,7 @@ import { AgedOutBanner } from '@/components/admin/review/AgedOutBanner'
 import { FlagDialog } from '@/components/admin/review/FlagDialog'
 import { ProjectOverviewCard } from '@/components/admin/review/ProjectOverviewCard'
 import { FlagCards } from '@/components/admin/review/FlagCards'
-import { ContentTabs, visibleTabValues } from '@/components/admin/review/ContentTabs'
+import { ContentTabs, visibleTabValues, type JournalHoursSuggestion } from '@/components/admin/review/ContentTabs'
 import { ReviewerTimeAudit } from '@/components/admin/review/ReviewerTimeAudit'
 import { DecisionPanel } from '@/components/admin/review/DecisionPanel'
 import { RequirementsPanel } from '@/components/admin/review/RequirementsPanel'
@@ -266,6 +266,18 @@ export default function AdminReviewsShow({
       return { ...current, [id]: { ...existing, ...patch } }
     })
   }, [])
+  const applyHoursSuggestion = useCallback(
+    (entries: JournalHoursSuggestion[]) => {
+      const claimed = Object.fromEntries(project.devlogs.map((e) => [e.id, claimedFor(e)]))
+      entries.forEach((e) =>
+        setDeflation(e.id, {
+          hours: String(e.suggested_hours),
+          reason: e.suggested_hours < (claimed[e.id] ?? 0) - 0.001 ? e.reason : '',
+        }),
+      )
+    },
+    [project.devlogs, setDeflation],
+  )
   const [justificationAudit, setJustificationAudit] = useState<AiCheckResult | null>(null)
   const [justificationAuditing, setJustificationAuditing] = useState(false)
   const [feedback, setFeedback] = useState('')
@@ -958,6 +970,8 @@ export default function AdminReviewsShow({
             onValueChange={setActiveTab}
             currentUserId={reviewer.id}
             isSuperadmin={reviewer.is_superadmin}
+            onApplyHoursSuggestion={applyHoursSuggestion}
+            onTrack={track}
           />
 
           {reviewer.is_superadmin && session_stats && session_stats.sessions.length > 0 && (
