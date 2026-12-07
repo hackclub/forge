@@ -39,6 +39,13 @@ class SupportTicket < ApplicationRecord
 
   scope :recent, -> { order(created_at: :desc) }
 
+  def self.search(query)
+    term = query.to_s.strip
+    return all if term.blank?
+
+    where("slack_display_name ILIKE :like OR original_text ILIKE :like", like: "%#{sanitize_sql_like(term)}%")
+  end
+
   def slack_thread_url
     "https://hackclub.slack.com/archives/#{channel_id}/p#{thread_ts.to_s.delete('.')}"
   end

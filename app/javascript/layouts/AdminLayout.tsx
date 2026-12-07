@@ -41,7 +41,8 @@ export default function AdminLayout({ children, flush }: { children: ReactNode; 
       <AdminSidebar collapsed={collapsed} onToggle={toggleCollapsed} dark={dark} onToggleDark={toggleDark} />
       <div
         className={cn(
-          'pt-10 sm:pt-0 min-h-screen flex flex-col transition-[padding] duration-200 ease-in-out',
+          'pt-10 sm:pt-0 flex flex-col transition-[padding] duration-200 ease-in-out',
+          flush ? 'h-dvh' : 'min-h-screen',
           collapsed ? 'sm:pl-12' : 'sm:pl-56',
           'print:!pl-0 print:!pt-0',
         )}
