@@ -3,43 +3,30 @@ class Admin::SupportTicketsController < Admin::ApplicationController
   before_action :set_ticket, only: [ :show, :reply, :claim, :resolve, :destroy ]
 
   def index
-    scope = policy_scope(SupportTicket)
-    scope = scope.where(status: params[:status]) if params[:status].present?
-    @pagy, @tickets = pagy(scope.order(created_at: :desc))
+    authorize SupportTicket
 
-    render inertia: "Admin/SupportTickets/Index", props: {
-      tickets: @tickets.map { |t| serialize_ticket(t) },
-      pagy: pagy_props(@pagy),
-      status_filter: params[:status].to_s,
-      counts: {
-        all: SupportTicket.count,
-        open: SupportTicket.open.count,
-        claimed: SupportTicket.claimed.count,
-        resolved: SupportTicket.resolved.count
-      },
-      leaderboard: build_leaderboard
-    }
+    render_support ticket: nil, messages: [], can: nil, leaderboard: -> { build_leaderboard }
   end
 
   def show
     authorize @ticket
 
-    render inertia: "Admin/SupportTickets/Show", props: {
+    render_support(
       ticket: serialize_ticket_detail(@ticket),
-      messages: fetch_thread_messages(@ticket),
+      messages: -> { fetch_thread_messages(@ticket) },
       can: {
         reply: policy(@ticket).reply?,
         claim: policy(@ticket).claim?,
         resolve: policy(@ticket).resolve?,
         destroy: policy(@ticket).destroy?
       }
-    }
+    )
   end
 
   def reply
     authorize @ticket
     text = params[:message].to_s.strip
-    return redirect_to admin_support_ticket_path(@ticket), alert: "Message cannot be blank." if text.blank?
+    return redirect_to admin_support_ticket_path(@ticket, filter_params), alert: "Message cannot be blank." if text.blank?
 
     slack_client.chat_postMessage(
       channel: @ticket.channel_id,
@@ -54,15 +41,15 @@ class Admin::SupportTicketsController < Admin::ApplicationController
     )
 
     audit!("support_ticket.replied", target: @ticket, label: @ticket.slack_display_name, metadata: { message: text })
-    redirect_to admin_support_ticket_path(@ticket), notice: "Reply sent."
+    redirect_to admin_support_ticket_path(@ticket, filter_params), notice: "Reply sent."
   rescue StandardError => e
     Rails.logger.error("Support reply failed: #{e.message}")
-    redirect_to admin_support_ticket_path(@ticket), alert: "Failed to send reply."
+    redirect_to admin_support_ticket_path(@ticket, filter_params), alert: "Failed to send reply."
   end
 
   def claim
     authorize @ticket
-    return redirect_to admin_support_ticket_path(@ticket) if @ticket.resolved?
+    return redirect_to admin_support_ticket_path(@ticket, filter_params) if @ticket.resolved?
 
     @ticket.update!(
       status: :claimed,
@@ -73,12 +60,12 @@ class Admin::SupportTicketsController < Admin::ApplicationController
 
     update_bts_message(@ticket)
     audit!("support_ticket.claimed", target: @ticket, label: @ticket.slack_display_name)
-    redirect_to admin_support_ticket_path(@ticket), notice: "Ticket claimed."
+    redirect_to admin_support_ticket_path(@ticket, filter_params), notice: "Ticket claimed."
   end
 
   def resolve
     authorize @ticket
-    return redirect_to admin_support_ticket_path(@ticket), notice: "Already resolved." if @ticket.resolved?
+    return redirect_to admin_support_ticket_path(@ticket, filter_params), notice: "Already resolved." if @ticket.resolved?
 
     @ticket.update!(
       status: :resolved,
@@ -100,20 +87,46 @@ class Admin::SupportTicketsController < Admin::ApplicationController
     SupportTicketJob.delete_bts_message(@ticket)
     SupportTicketJob.update_public_response(@ticket)
     audit!("support_ticket.resolved", target: @ticket, label: @ticket.slack_display_name)
-    redirect_to admin_support_ticket_path(@ticket), notice: "Ticket resolved."
+    redirect_to admin_support_ticket_path(@ticket, filter_params), notice: "Ticket resolved."
   rescue StandardError => e
     Rails.logger.error("Support resolve failed: #{e.message}")
-    redirect_to admin_support_ticket_path(@ticket), alert: "Failed to resolve ticket."
+    redirect_to admin_support_ticket_path(@ticket, filter_params), alert: "Failed to resolve ticket."
   end
 
   def destroy
     authorize @ticket
     audit!("support_ticket.destroyed", target: @ticket, label: @ticket.slack_display_name, metadata: { ticket_id: @ticket.id })
     @ticket.destroy
-    redirect_to admin_support_tickets_path, notice: "Ticket permanently deleted."
+    redirect_to admin_support_tickets_path(filter_params), notice: "Ticket permanently deleted."
   end
 
   private
+
+  def render_support(**props)
+    scope = policy_scope(SupportTicket).search(filter_params[:query])
+    scope = scope.where(status: current_filters[:status]) unless current_filters[:status] == "all"
+    scope = current_filters[:sort] == "newest" ? scope.recent : scope.order(created_at: :asc)
+    pagy, tickets = pagy(scope)
+
+    render inertia: "Admin/SupportTickets/Index", props: {
+      tickets: InertiaRails.scroll(pagy) { tickets.map { |t| serialize_ticket(t) } },
+      filters: current_filters,
+      counts: -> { SupportTicket.group(:status).count.transform_keys(&:to_s).merge("all" => SupportTicket.count) },
+      **props
+    }
+  end
+
+  def current_filters
+    { status: "open", query: "", sort: "oldest" }.merge(filter_params)
+  end
+
+  def filter_params
+    @filter_params ||= {
+      status: params[:status].presence_in([ "all", *SupportTicket.statuses.keys ]),
+      query: params[:query].to_s.strip.presence,
+      sort: params[:sort].presence_in(%w[newest oldest])
+    }.compact
+  end
 
   def set_ticket
     @ticket = SupportTicket.find(params[:id])
@@ -191,7 +204,7 @@ class Admin::SupportTicketsController < Admin::ApplicationController
       resolved_by_name: ticket.resolved_by_name,
       slack_thread_url: ticket.slack_thread_url,
       bts_thread_url: ticket.bts_thread_url,
-      created_at: ticket.created_at.strftime("%b %d, %Y %H:%M"),
+      created_at: ticket.created_at.strftime("%b %d, %Y"),
       resolved_at: ticket.resolved_at&.strftime("%b %d, %Y %H:%M")
     }
   end
