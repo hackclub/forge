@@ -129,6 +129,8 @@ export interface ProjectDetail {
   built_at: string | null
   build_proof_url: string | null
   build_review: boolean
+  fabricate_transfer: { url: string; stage: 'build' | 'design' } | null
+  fabricate_transfer_stage: 'build' | 'design' | null
   linked_project: LinkedProjectSummary | null
   parent_project: (LinkedProjectSummary & { coin_rate: number; approved: boolean }) | null
   subprojects: SubprojectSummary[]

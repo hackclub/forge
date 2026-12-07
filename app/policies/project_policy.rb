@@ -45,6 +45,10 @@ class ProjectPolicy < ApplicationPolicy
     record.reviewable?
   end
 
+  def transfer_to_fabricate?
+    owner? && record.transferable_to_fabricate?
+  end
+
   def confirm_macondo_tier?
     return false if record.discarded?
 

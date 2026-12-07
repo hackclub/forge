@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_04_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -317,6 +317,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_04_120000) do
     t.index ["project_id", "user_id"], name: "index_project_collaborators_on_project_id_and_user_id", unique: true
     t.index ["project_id"], name: "index_project_collaborators_on_project_id"
     t.index ["user_id"], name: "index_project_collaborators_on_user_id"
+  end
+
+  create_table "project_fabricate_transfers", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.bigint "project_id", null: false
+    t.string "stage", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["project_id"], name: "index_project_fabricate_transfers_on_project_id", unique: true
+    t.index ["user_id"], name: "index_project_fabricate_transfers_on_user_id"
   end
 
   create_table "project_notes", force: :cascade do |t|
@@ -924,6 +934,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_04_120000) do
   add_foreign_key "orphaned_lapse_links", "projects"
   add_foreign_key "project_collaborators", "projects"
   add_foreign_key "project_collaborators", "users"
+  add_foreign_key "project_fabricate_transfers", "projects"
+  add_foreign_key "project_fabricate_transfers", "users"
   add_foreign_key "project_notes", "projects"
   add_foreign_key "project_notes", "users", column: "author_id"
   add_foreign_key "project_payouts", "projects"
