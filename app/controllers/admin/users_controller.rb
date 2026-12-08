@@ -37,13 +37,14 @@ class Admin::UsersController < Admin::ApplicationController
       },
       coin_adjustments: @user.coin_adjustments.includes(:actor).order(created_at: :desc).map { |a| serialize_adjustment(a) },
       hackatime: hackatime ? serialize_hackatime(hackatime) : nil,
-      can: { destroy: policy(@user).destroy?, restore: policy(@user).restore?, adjust_coins: policy(@user).adjust_coins?, impersonate: !@user.staff?, nda_bypass: current_user.has_permission?("nda") },
+      can: { destroy: policy(@user).destroy?, restore: policy(@user).restore?, adjust_coins: policy(@user).adjust_coins?, impersonate: @user.impersonatable_by?(current_user), nda_bypass: current_user.has_permission?("nda"), create_order: can_create_orders? },
       available_roles: %w[user admin reviewer support fulfillment forge_ui],
       available_permissions: User::AVAILABLE_PERMISSIONS,
       available_regions: HasRegion::REGIONS,
       available_guilds: User.guilds.keys,
       guilds_enabled: guilds_enabled?,
-      badge_colors: Badge::COLORS
+      badge_colors: Badge::COLORS,
+      shop_items: can_create_orders? ? ShopItem.order(:name).pluck(:id, :name).map { |id, name| { id: id, name: name } } : nil
     }
   end
 
@@ -481,5 +482,9 @@ class Admin::UsersController < Admin::ApplicationController
       actor_name: adj.actor&.display_name || "System",
       created_at: adj.created_at.strftime("%b %d, %Y %H:%M")
     }
+  end
+
+  def can_create_orders?
+    current_user.superadmin? && current_user.has_permission?("orders")
   end
 end

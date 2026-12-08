@@ -90,6 +90,7 @@
 #                       reassign_admin_order POST   /admin/orders/:id/reassign(.:format)                                                              admin/orders#reassign
 #            shipping_screenshot_admin_order GET    /admin/orders/:id/shipping_screenshot(.:format)                                                   admin/orders#shipping_screenshot
 #                               admin_orders GET    /admin/orders(.:format)                                                                           admin/orders#index
+#                                            POST   /admin/orders(.:format)                                                                           admin/orders#create
 #                                admin_order GET    /admin/orders/:id(.:format)                                                                       admin/orders#show
 #                           admin_shop_items GET    /admin/shop_items(.:format)                                                                       admin/shop_items#index
 #                                            POST   /admin/shop_items(.:format)                                                                       admin/shop_items#create
@@ -431,7 +432,7 @@ Rails.application.routes.draw do
           post :toggle
         end
       end
-      resources :orders, only: [ :index, :show ] do
+      resources :orders, only: [ :index, :show, :create ] do
         member do
           post :approve
           post :reject

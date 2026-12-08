@@ -1,5 +1,8 @@
 class Admin::OrdersController < Admin::ApplicationController
+  MANUAL_KINDS = %w[shop_item direct_grant supercon_ticket flight_reimbursement].freeze
+
   before_action :require_orders_permission!
+  before_action :require_superadmin!, only: :create
   before_action :set_order, only: [ :show, :approve, :reject, :fulfill, :create_grant, :reassign, :shipping_screenshot ]
 
   def index
@@ -57,6 +60,34 @@ class Admin::OrdersController < Admin::ApplicationController
       previous_grants: previous_grants(@order),
       hcb_connected: HcbService.connected?
     }
+  end
+
+  def create
+    user = User.find(params[:user_id])
+    kind = params[:kind].to_s
+
+    unless MANUAL_KINDS.include?(kind)
+      redirect_back fallback_location: admin_user_path(user), alert: "Invalid order type."
+      return
+    end
+
+    order = build_manual_order(user, kind)
+
+    if order.save
+      audit!("order.created", target: order, label: order.kind_label, metadata: {
+        kind: kind,
+        manual: true,
+        for_user_id: user.id,
+        coin_cost: order.coin_cost.to_f,
+        amount_usd: order.amount_usd&.to_f,
+        shop_item_id: order.shop_item_id,
+        project_id: order.project_id,
+        quantity: order.quantity
+      })
+      redirect_to admin_order_path(order), notice: "Order created for #{user.display_name}."
+    else
+      redirect_back fallback_location: admin_user_path(user), alert: order.errors.full_messages.join(", ")
+    end
   end
 
   def approve
@@ -207,6 +238,33 @@ class Admin::OrdersController < Admin::ApplicationController
 
   def require_orders_permission!
     require_permission!("orders")
+  end
+
+  def require_superadmin!
+    require_permission!("superadmin")
+  end
+
+  def build_manual_order(user, kind)
+    order = user.orders.build(
+      kind: kind,
+      created_by: current_user,
+      coin_cost: params[:coin_cost].to_s.to_d,
+      quantity: [ params[:quantity].to_i, 1 ].max,
+      description: params[:description].to_s.strip.presence
+    )
+
+    case kind
+    when "shop_item"
+      order.shop_item = ShopItem.find_by(id: params[:shop_item_id])
+      order.region = user.region || "rest_of_world"
+    when "direct_grant"
+      order.project = user.projects.kept.find_by(id: params[:project_id])
+      order.amount_usd = params[:amount_usd].to_s.to_d
+    when "flight_reimbursement"
+      order.amount_usd = Order::FLIGHT_REIMBURSEMENT_USD * order.quantity
+    end
+
+    order
   end
 
   def serialize_row(order)

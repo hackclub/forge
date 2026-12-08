@@ -14,8 +14,8 @@ class ImpersonationsController < ApplicationController
       return
     end
 
-    if target.staff?
-      redirect_back fallback_location: admin_user_path(target), alert: "You can't impersonate staff members."
+    unless target.impersonatable_by?(current_user)
+      redirect_back fallback_location: admin_user_path(target), alert: "You can't impersonate this user."
       return
     end
 
