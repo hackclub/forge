@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_010644) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -271,6 +271,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_130000) do
     t.bigint "assigned_to_id"
     t.decimal "coin_cost", precision: 10, scale: 2, null: false
     t.datetime "created_at", null: false
+    t.bigint "created_by_id"
     t.text "description"
     t.datetime "fulfilled_at"
     t.string "fulfillment_method"
@@ -289,6 +290,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_130000) do
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
     t.index ["assigned_to_id"], name: "index_orders_on_assigned_to_id"
+    t.index ["created_by_id"], name: "index_orders_on_created_by_id"
     t.index ["kind"], name: "index_orders_on_kind"
     t.index ["project_id"], name: "index_orders_on_project_id"
     t.index ["region"], name: "index_orders_on_region"
@@ -930,6 +932,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_130000) do
   add_foreign_key "orders", "shop_items"
   add_foreign_key "orders", "users"
   add_foreign_key "orders", "users", column: "assigned_to_id"
+  add_foreign_key "orders", "users", column: "created_by_id"
   add_foreign_key "orders", "users", column: "reviewer_id"
   add_foreign_key "orphaned_lapse_links", "projects"
   add_foreign_key "project_collaborators", "projects"

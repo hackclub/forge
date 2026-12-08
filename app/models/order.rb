@@ -20,6 +20,7 @@
 #  created_at         :datetime         not null
 #  updated_at         :datetime         not null
 #  assigned_to_id     :bigint
+#  created_by_id      :bigint
 #  project_id         :bigint
 #  reviewer_id        :bigint
 #  shop_item_id       :bigint
@@ -28,6 +29,7 @@
 # Indexes
 #
 #  index_orders_on_assigned_to_id    (assigned_to_id)
+#  index_orders_on_created_by_id     (created_by_id)
 #  index_orders_on_kind              (kind)
 #  index_orders_on_project_id        (project_id)
 #  index_orders_on_region            (region)
@@ -40,6 +42,7 @@
 # Foreign Keys
 #
 #  fk_rails_...  (assigned_to_id => users.id)
+#  fk_rails_...  (created_by_id => users.id)
 #  fk_rails_...  (project_id => projects.id)
 #  fk_rails_...  (reviewer_id => users.id)
 #  fk_rails_...  (shop_item_id => shop_items.id)
@@ -79,6 +82,7 @@ class Order < ApplicationRecord
   belongs_to :shop_item, optional: true
   belongs_to :reviewer, class_name: "User", optional: true
   belongs_to :assigned_to, class_name: "User", optional: true
+  belongs_to :created_by, class_name: "User", optional: true
 
   has_one_attached :shipping_screenshot
   has_one :referral_pin, dependent: :destroy
@@ -87,7 +91,8 @@ class Order < ApplicationRecord
 
   validates :kind, inclusion: { in: KINDS }
   validates :fulfillment_method, inclusion: { in: FULFILLMENT_METHODS }, allow_nil: true
-  validates :coin_cost, numericality: { greater_than: 0 }, unless: :referral_pin?
+  validates :coin_cost, numericality: { greater_than: 0 }, unless: -> { referral_pin? || manual? }
+  validates :coin_cost, numericality: { greater_than_or_equal_to: 0 }, if: :manual?
   validates :coin_cost, numericality: { equal_to: 0 }, if: :referral_pin?
   validates :quantity, numericality: { only_integer: true, greater_than: 0 }
   validates :amount_usd, numericality: { greater_than: 0 }, if: :direct_grant?
@@ -117,6 +122,10 @@ class Order < ApplicationRecord
 
   def referral_pin?
     kind == "referral_pin"
+  end
+
+  def manual?
+    created_by_id.present?
   end
 
   def physical?

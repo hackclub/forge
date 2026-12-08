@@ -304,6 +304,12 @@ class User < ApplicationRecord
     has_permission?("superadmin")
   end
 
+  def impersonatable_by?(user)
+    return false if user.nil? || user == self
+
+    !staff? || (user.superadmin? && !superadmin?)
+  end
+
   def coins_earned
     # Legacy path: solo projects (no per-member payout rows) pay the owner the
     # full project amount. Group projects pay each member their snapshotted

@@ -26,6 +26,7 @@ import { Input } from '@/components/admin/ui/input'
 import { Textarea } from '@/components/admin/ui/textarea'
 import { Separator } from '@/components/admin/ui/separator'
 import { cn } from '@/components/admin/lib/cn'
+import ManualOrderCard from '@/components/admin/ManualOrderCard'
 import type { AdminUserDetail, UserNote, KudoEntry, HackatimeInfo, SharedProps } from '@/types'
 
 const permissionLabels: Record<string, string> = {
@@ -138,6 +139,7 @@ export default function AdminUsersShow({
   available_guilds,
   guilds_enabled,
   badge_colors,
+  shop_items,
 }: {
   user: AdminUserDetail
   projects: { id: number; name: string; ships_count: number; created_at: string }[]
@@ -147,13 +149,21 @@ export default function AdminUsersShow({
   coins: CoinSummary
   coin_adjustments: CoinAdjustment[]
   hackatime: HackatimeInfo | null
-  can: { destroy: boolean; restore: boolean; adjust_coins: boolean; impersonate: boolean; nda_bypass: boolean }
+  can: {
+    destroy: boolean
+    restore: boolean
+    adjust_coins: boolean
+    impersonate: boolean
+    nda_bypass: boolean
+    create_order: boolean
+  }
   available_roles: string[]
   available_permissions: string[]
   available_regions: Record<string, string>
   available_guilds: string[]
   guilds_enabled: boolean
   badge_colors: string[]
+  shop_items: { id: number; name: string }[] | null
 }) {
   const currentUser = usePage<SharedProps>().props.auth.user
   const isSuperadmin = !!currentUser?.is_superadmin
@@ -860,6 +870,10 @@ export default function AdminUsersShow({
           )}
         </CardContent>
       </Card>
+
+      {can.create_order && shop_items && (
+        <ManualOrderCard userId={user.id} projects={projects} shopItems={shop_items} />
+      )}
 
       <Card>
         <CardHeader>

@@ -20,6 +20,7 @@
 #  created_at         :datetime         not null
 #  updated_at         :datetime         not null
 #  assigned_to_id     :bigint
+#  created_by_id      :bigint
 #  project_id         :bigint
 #  reviewer_id        :bigint
 #  shop_item_id       :bigint
@@ -28,6 +29,7 @@
 # Indexes
 #
 #  index_orders_on_assigned_to_id    (assigned_to_id)
+#  index_orders_on_created_by_id     (created_by_id)
 #  index_orders_on_kind              (kind)
 #  index_orders_on_project_id        (project_id)
 #  index_orders_on_region            (region)
@@ -40,6 +42,7 @@
 # Foreign Keys
 #
 #  fk_rails_...  (assigned_to_id => users.id)
+#  fk_rails_...  (created_by_id => users.id)
 #  fk_rails_...  (project_id => projects.id)
 #  fk_rails_...  (reviewer_id => users.id)
 #  fk_rails_...  (shop_item_id => shop_items.id)

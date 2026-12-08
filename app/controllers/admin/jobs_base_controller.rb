@@ -1,5 +1,6 @@
 class Admin::JobsBaseController < ApplicationController
   include NdaGate
+  include AdminImpersonationGuard
 
   before_action :require_nda!
 
