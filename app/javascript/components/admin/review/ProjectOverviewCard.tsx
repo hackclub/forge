@@ -123,10 +123,14 @@ export function ProjectOverviewCard({
 
           {/* Stacks under the header on narrow screens, sits in the header's
               empty right-hand side once there is room for it. */}
-          <div className="grid grid-cols-2 gap-x-6 gap-y-2 border-t border-border pt-3 sm:grid-cols-4 lg:shrink-0 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-5">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-2 border-t border-border pt-3 sm:grid-cols-5 lg:shrink-0 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-5">
             <Stat label="Hours claimed" value={`${claimedHours.toFixed(1)}h`} />
             <Stat label="Coin rate" value={formatCoinRate(project.coin_rate)} />
             <Stat label="Devlogs" value={String(project.devlogs.length)} />
+            <Stat
+              label="Avg hours/devlog"
+              value={project.devlogs.length > 0 ? `${(claimedHours / project.devlogs.length).toFixed(1)}h` : '—'}
+            />
             <Stat label="Coins (preview)" value={`${previewCoins.toFixed(2)}c`} />
           </div>
         </div>
