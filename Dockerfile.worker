@@ -69,6 +69,10 @@ RUN set -eu; \
       ldd "$src" 2>/dev/null | awk '/=> \// {print $3} /^\t\// {print $1}' | while read -r dep; do enqueue "$dep"; done; \
     done
 
+# skylight runs `ldd --version` through /bin/sh at require time, distroless has neither
+RUN printf '%s\n' '#!/bin/sh' 'echo "ldd (Debian GLIBC 2.41) 2.41"' > /usr/local/bin/ldd \
+    && chmod 755 /usr/local/bin/ldd
+
 FROM dhi.io/ruby:${RUBY_VERSION}-debian13
 
 WORKDIR /rails
@@ -79,6 +83,8 @@ ENV RAILS_ENV="production" \
     BUNDLE_WITHOUT="development" \
     LD_LIBRARY_PATH="/usr/local/lib"
 
+COPY --from=build /usr/bin/dash /bin/sh
+COPY --from=build /usr/local/bin/ldd /usr/bin/ldd
 COPY --from=build /runtime-libs/ /usr/local/lib/
 COPY --from=build --chown=65532:65532 /usr/local/bundle /usr/local/bundle
 COPY --from=build --chown=65532:65532 /rails /rails
