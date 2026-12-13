@@ -102,4 +102,6 @@ USER 65532:65532
 
 ENTRYPOINT ["ruby", "/rails/bin/docker-entrypoint"]
 EXPOSE 80
+HEALTHCHECK --interval=10s --timeout=5s --start-period=120s --retries=3 \
+    CMD ["ruby", "-rnet/http", "-e", "exit Net::HTTP.get_response(URI('http://localhost/up')).is_a?(Net::HTTPSuccess)"]
 CMD ["ruby", "/rails/bin/thrust", "ruby", "/rails/bin/rails", "server"]
