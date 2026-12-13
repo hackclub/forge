@@ -92,6 +92,7 @@ class Admin::AuditLogController < Admin::ApplicationController
     "project.submitted_for_review" => "Submitted project for review",
     "project.journal_synced" => "Synced JOURNAL.md for",
     "project.pitch_approved" => "Approved pitch for",
+    "project.pitch_approval_reversed" => "Reversed pitch approval for",
     "project.approved" => "Approved project",
     "project.returned" => "Returned project",
     "project.rejected" => "Rejected project",
