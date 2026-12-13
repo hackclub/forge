@@ -5,7 +5,7 @@ FROM dhi.io/node:24-debian13-dev AS node
 FROM dhi.io/ruby:${RUBY_VERSION}-debian13-dev AS build
 
 RUN apt-get update -qq && \
-    apt-get install --no-install-recommends -y build-essential git libpq-dev libvips-dev libyaml-dev pkg-config && \
+    apt-get install --no-install-recommends -y build-essential dash git libpq-dev libvips-dev libyaml-dev pkg-config && \
     rm -rf /var/lib/apt/lists/*
 
 COPY --from=node /usr/bin/node /usr/bin/node
