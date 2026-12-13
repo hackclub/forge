@@ -1,82 +1,93 @@
 # syntax=docker/dockerfile:1
 # check=skip=SecretsUsedInArgOrEnv
 
-# This Dockerfile is designed for production, not development. Use with Kamal or build'n'run by hand:
-# docker build -t forge .
-# docker run -d -p 80:80 -e RAILS_MASTER_KEY=<value from config/master.key> --name forge forge
-
-# For a containerized dev environment, see Dev Containers: https://guides.rubyonrails.org/getting_started_with_devcontainer.html
-
-# Make sure RUBY_VERSION matches the Ruby version in .ruby-version
 ARG RUBY_VERSION=3.4.13
-FROM docker.io/library/ruby:$RUBY_VERSION-slim-bookworm AS base
+FROM dhi.io/node:24-debian13-dev AS node
+FROM dhi.io/ruby:${RUBY_VERSION}-debian13-dev AS build
 
-# Rails app lives here
+RUN apt-get update -qq && \
+    apt-get install --no-install-recommends -y build-essential git libpq-dev libvips-dev libyaml-dev pkg-config && \
+    rm -rf /var/lib/apt/lists/*
+
+COPY --from=node /usr/bin/node /usr/bin/node
+COPY --from=node /usr/lib/nodejs /usr/lib/nodejs
+RUN ln -sf ../lib/nodejs/npm/bin/npm-cli.js /usr/bin/npm
+
 WORKDIR /rails
 
-# Install base packages
-RUN apt-get update -qq && \
-    apt-get install --no-install-recommends -y curl libjemalloc2 libvips libpq5 && \
-    rm -rf /var/lib/apt/lists /var/cache/apt/archives
-
-# Set production environment
 ENV RAILS_ENV="production" \
     BUNDLE_DEPLOYMENT="1" \
     BUNDLE_PATH="/usr/local/bundle" \
     BUNDLE_WITHOUT="development"
 
-# Throw-away build stage to reduce size of final image
-FROM base AS build
-
-# Install packages needed to build gems and node modules
-RUN apt-get update -qq && \
-    apt-get install --no-install-recommends -y build-essential curl git libyaml-dev libpq-dev pkg-config && \
-    rm -rf /var/lib/apt/lists /var/cache/apt/archives
-
-# Install Node.js
-ARG NODE_VERSION=22
-RUN curl -fsSL https://deb.nodesource.com/setup_${NODE_VERSION}.x | bash - && \
-    apt-get install --no-install-recommends -y nodejs && \
-    rm -rf /var/lib/apt/lists /var/cache/apt/archives
-
-# Install application gems
 COPY Gemfile Gemfile.lock ./
 RUN bundle install && \
-    rm -rf ~/.bundle/ "${BUNDLE_PATH}"/ruby/*/cache "${BUNDLE_PATH}"/ruby/*/bundler/gems/*/.git && \
+    rm -rf ~/.bundle "${BUNDLE_PATH}"/ruby/*/cache "${BUNDLE_PATH}"/ruby/*/bundler/gems/*/.git && \
     bundle exec bootsnap precompile --gemfile
 
-# Install node modules
 COPY package.json package-lock.json ./
 RUN npm ci
 
-# Copy application code
 COPY . .
 
-# Precompile bootsnap code for faster boot times
 RUN bundle exec bootsnap precompile app/ lib/
 
-# Precompiling assets for production without requiring secret RAILS_MASTER_KEY
-RUN SECRET_KEY_BASE_DUMMY=1 ./bin/rails assets:precompile
+RUN ln -sf ../lib/nodejs/npm/bin/npx-cli.js /usr/bin/npx && \
+    SECRET_KEY_BASE_DUMMY=1 ./bin/rails assets:precompile && \
+    rm -rf node_modules && \
+    mkdir -p tmp/cache tmp/pids tmp/sockets log storage && \
+    chown -R 65532:65532 /rails /usr/local/bundle
 
+# Distroless runtime has no package manager. Copy libpq, libvips, and the
+# other shared libraries the native gems open.
+RUN set -eu; \
+    mkdir -p /runtime-libs; \
+    queue=/tmp/lib.queue; \
+    seen=/tmp/lib.seen; \
+    : > "$queue"; \
+    : > "$seen"; \
+    enqueue() { [ -f "${1:-}" ] && echo "$1" >> "$queue"; }; \
+    find /usr/lib -type f \( -name 'libvips.so.*' -o -name 'libpq.so.*' \) | while read -r f; do enqueue "$f"; done; \
+    moddir=$(find /usr/lib -type d -name 'vips-modules-*' | head -n 1 || true); \
+    if [ -n "$moddir" ]; then \
+      mkdir -p "/runtime-libs/$(basename "$moddir")"; \
+      cp -a "$moddir"/. "/runtime-libs/$(basename "$moddir")/"; \
+      find "$moddir" -type f -name '*.so' | while read -r f; do enqueue "$f"; done; \
+    fi; \
+    find "$BUNDLE_PATH" -type f \( -name '*.so' -o -name 'thrust' \) | while read -r f; do \
+      ldd "$f" 2>/dev/null | awk '/=> \// {print $3} /^\t\// {print $1}' | while read -r dep; do enqueue "$dep"; done; \
+    done; \
+    while [ -s "$queue" ]; do \
+      src=$(head -n 1 "$queue"); \
+      tail -n +2 "$queue" > "$queue.next"; \
+      mv "$queue.next" "$queue"; \
+      base=$(basename "$src"); \
+      grep -qx "$base" "$seen" && continue; \
+      echo "$base" >> "$seen"; \
+      case "$base" in \
+        libc.so.*|libm.so.*|libdl.so.*|libpthread.so.*|librt.so.*|libresolv.so.*|libcrypt.so.*|libgcc_s.so.*|libstdc++.so.*|libssl.so.*|libcrypto.so.*|libyaml*|libffi.so.*|libgmp.so.*|libjemalloc.so.*|libz.so.*|ld-linux*) continue ;; \
+      esac; \
+      soname=$(readelf -d "$src" 2>/dev/null | awk '/SONAME/ {gsub(/[\[\]]/, "", $5); print $5; exit}'); \
+      cp -aL "$src" "/runtime-libs/${soname:-$base}"; \
+      ldd "$src" 2>/dev/null | awk '/=> \// {print $3} /^\t\// {print $1}' | while read -r dep; do enqueue "$dep"; done; \
+    done
 
+FROM dhi.io/ruby:${RUBY_VERSION}-debian13
 
+WORKDIR /rails
 
-# Final stage for app image
-FROM base
+ENV RAILS_ENV="production" \
+    BUNDLE_DEPLOYMENT="1" \
+    BUNDLE_PATH="/usr/local/bundle" \
+    BUNDLE_WITHOUT="development" \
+    LD_LIBRARY_PATH="/usr/local/lib"
 
-# Copy built artifacts: gems, application
-COPY --from=build "${BUNDLE_PATH}" "${BUNDLE_PATH}"
-COPY --from=build /rails /rails
+COPY --from=build /runtime-libs/ /usr/local/lib/
+COPY --from=build --chown=65532:65532 /usr/local/bundle /usr/local/bundle
+COPY --from=build --chown=65532:65532 /rails /rails
 
-# Run and own only the runtime files as a non-root user for security
-RUN groupadd --system --gid 1000 rails && \
-    useradd rails --uid 1000 --gid 1000 --create-home --shell /bin/bash && \
-    chown -R rails:rails db log storage tmp
-USER 1000:1000
+USER 65532:65532
 
-# Entrypoint prepares the database.
-ENTRYPOINT ["/rails/bin/docker-entrypoint"]
-
-# Start server via Thruster by default, this can be overwritten at runtime
+ENTRYPOINT ["ruby", "/rails/bin/docker-entrypoint"]
 EXPOSE 80
-CMD ["./bin/thrust", "./bin/rails", "server"]
+CMD ["ruby", "/rails/bin/thrust", "ruby", "/rails/bin/rails", "server"]

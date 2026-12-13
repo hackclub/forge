@@ -1,14 +1,16 @@
-#!/bin/bash -e
+#!/usr/bin/env ruby
+# frozen_string_literal: true
 
-# Enable jemalloc for reduced memory usage and latency.
-if [ -z "${LD_PRELOAD+x}" ]; then
-    LD_PRELOAD=$(find /usr/lib -name libjemalloc.so.2 -print -quit)
-    export LD_PRELOAD
-fi
+preload = %w[
+  /usr/lib/x86_64-linux-gnu/libjemalloc.so.2
+  /usr/lib/aarch64-linux-gnu/libjemalloc.so.2
+].find { |path| File.exist?(path) }
 
-# If running the rails server then create or migrate existing database
-if [ "${@: -2:1}" == "./bin/rails" ] && [ "${@: -1:1}" == "server" ]; then
-  ./bin/rails db:prepare
-fi
+ENV["LD_PRELOAD"] = preload if preload && !ENV.key?("LD_PRELOAD")
 
-exec "${@}"
+args = ARGV
+if args.last == "server" && args.any? { |arg| arg.end_with?("bin/rails") }
+  system("ruby", "/rails/bin/rails", "db:prepare", exception: true)
+end
+
+exec(*args)
