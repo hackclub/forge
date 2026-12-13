@@ -19,6 +19,7 @@
 #                       review_admin_project POST   /admin/projects/:id/review(.:format)                                                              admin/projects#review
 #    check_draft_justification_admin_project POST   /admin/projects/:id/check_draft_justification(.:format)                                           admin/projects#check_draft_justification
 #   suggest_technical_features_admin_project POST   /admin/projects/:id/suggest_technical_features(.:format)                                          admin/projects#suggest_technical_features
+#        suggest_journal_hours_admin_project POST   /admin/projects/:id/suggest_journal_hours(.:format)                                               admin/projects#suggest_journal_hours
 #                      restore_admin_project POST   /admin/projects/:id/restore(.:format)                                                             admin/projects#restore
 #                toggle_hidden_admin_project POST   /admin/projects/:id/toggle_hidden(.:format)                                                       admin/projects#toggle_hidden
 #            toggle_shadow_ban_admin_project POST   /admin/projects/:id/toggle_shadow_ban(.:format)                                                   admin/projects#toggle_shadow_ban
@@ -324,6 +325,8 @@
 #  application_recurring_task GET    /applications/:application_id/recurring_tasks/:id(.:format)    mission_control/jobs/recurring_tasks#show
 #                             PATCH  /applications/:application_id/recurring_tasks/:id(.:format)    mission_control/jobs/recurring_tasks#update
 #                             PUT    /applications/:application_id/recurring_tasks/:id(.:format)    mission_control/jobs/recurring_tasks#update
+#         application_batches GET    /applications/:application_id/batches(.:format)                mission_control/jobs/batches#index
+#           application_batch GET    /applications/:application_id/batches/:id(.:format)            mission_control/jobs/batches#show
 #                      queues GET    /queues(.:format)                                              mission_control/jobs/queues#index
 #                       queue GET    /queues/:id(.:format)                                          mission_control/jobs/queues#show
 #                         job GET    /jobs/:id(.:format)                                            mission_control/jobs/jobs#show

@@ -1,4 +1,5 @@
 # == Schema Information
+# Schema version: 20261213220000
 #
 # Table name: ahoy_events
 #
@@ -12,7 +13,7 @@
 # Indexes
 #
 #  index_ahoy_events_on_name_and_time  (name,time)
-#  index_ahoy_events_on_properties     (properties) USING gin
+#  index_ahoy_events_on_properties     (properties jsonb_path_ops) USING gin
 #  index_ahoy_events_on_user_id        (user_id)
 #  index_ahoy_events_on_visit_id       (visit_id)
 #
