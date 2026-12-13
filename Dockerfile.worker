@@ -73,6 +73,11 @@ RUN set -eu; \
 RUN printf '%s\n' '#!/bin/sh' 'echo "ldd (Debian GLIBC 2.41) 2.41"' > /usr/local/bin/ldd \
     && chmod 755 /usr/local/bin/ldd
 
+# Rails loads TZInfo at boot. The distroless runtime has no zoneinfo.
+RUN apt-get update -qq && \
+    DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y tzdata && \
+    rm -rf /var/lib/apt/lists/*
+
 FROM dhi.io/ruby:${RUBY_VERSION}-debian13
 
 WORKDIR /rails
@@ -85,6 +90,7 @@ ENV RAILS_ENV="production" \
 
 COPY --from=build /usr/bin/dash /bin/sh
 COPY --from=build /usr/local/bin/ldd /usr/bin/ldd
+COPY --from=build /usr/share/zoneinfo /usr/share/zoneinfo
 COPY --from=build /runtime-libs/ /usr/local/lib/
 COPY --from=build --chown=65532:65532 /usr/local/bundle /usr/local/bundle
 COPY --from=build --chown=65532:65532 /rails /rails
