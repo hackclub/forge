@@ -32,11 +32,12 @@ gem "kamal", require: false
 gem "thruster", require: false
 
 # Use Active Storage variants [https://guides.rubyonrails.org/active_storage_overview.html#transforming-images]
-gem "image_processing", "~> 1.2"
+gem "image_processing", "~> 2.3"
+gem "ruby-vips", "~> 2.3"
 
 
 # Redis for cache and Action Cable
-gem "redis", "~> 5.0"
+gem "redis", "~> 6.1"
 
 # PostgreSQL adapter for ActiveRecord
 gem "pg", "~> 1.5"
