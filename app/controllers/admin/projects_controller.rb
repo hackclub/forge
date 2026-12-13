@@ -92,7 +92,7 @@ class Admin::ProjectsController < Admin::ApplicationController
       review_history: @project.admin_review_history.map { |e| serialize_review_event(e) },
       airtable_status: airtable_status,
       spork: current_user.has_permission?("fraud") ? { enabled: SporkService.enabled?, flagged: @project.flagged_for_review?, check: spork_check_props(@project.spork_check) } : nil,
-      can: { review: policy(@project).review?, destroy: policy(@project).destroy?, restore: policy(@project).restore?, reverse: policy(@project).review? && %w[approved returned rejected].include?(@project.status) }
+      can: { review: policy(@project).review?, destroy: policy(@project).destroy?, restore: policy(@project).restore?, reverse: policy(@project).review? && %w[approved returned rejected pitch_approved].include?(@project.status) }
     }
   end
 
@@ -218,7 +218,7 @@ class Admin::ProjectsController < Admin::ApplicationController
   def reverse_review
     authorize @project, :review?
 
-    unless %w[approved returned rejected].include?(@project.status)
+    unless %w[approved returned rejected pitch_approved].include?(@project.status)
       redirect_to admin_project_path(@project), alert: "Only completed reviews can be reversed."
       return
     end
@@ -226,6 +226,11 @@ class Admin::ProjectsController < Admin::ApplicationController
     reason = params[:reason].to_s.strip
     if reason.blank?
       redirect_to admin_project_path(@project), alert: "Provide a reason when reversing a review."
+      return
+    end
+
+    if @project.pitch_approved?
+      reverse_pitch_approval(reason)
       return
     end
 
@@ -1090,6 +1095,33 @@ class Admin::ProjectsController < Admin::ApplicationController
     return "Override justification is required when overriding hours." if raw_justification.to_s.strip.blank?
 
     nil
+  end
+
+  def reverse_pitch_approval(reason)
+    previous_reviewer_id = @project.reviewer_id
+    previous_reviewed_at = @project.reviewed_at
+    notify_slack_flag = ActiveModel::Type::Boolean.new.cast(params[:notify_slack])
+
+    @project.update!(status: :pitch_pending, reviewer: nil, reviewed_at: nil, review_feedback: nil)
+
+    if notify_slack_flag && @project.slack_channel_id.present? && @project.slack_message_ts.present?
+      app_url = ENV.fetch("APP_URL", "https://forge.hackclub.com")
+      project_url = "#{app_url}/projects/#{@project.id}"
+      reviewer_mention = current_user.slack_id.present? ? "<@#{current_user.slack_id}>" : current_user.display_name
+      msg = ":arrows_counterclockwise: #{members_mention(@project)} The approval of your pitch for *#{@project.name}* was reversed by #{reviewer_mention}. It's back in the pitch queue."
+      msg += "\n\n*Reason:*\n> #{reason}"
+      msg += "\n\n<#{project_url}|View Project>"
+      SlackNotifyJob.perform_later(channel_id: @project.slack_channel_id, thread_ts: @project.slack_message_ts, text: msg)
+    end
+
+    audit!("project.pitch_approval_reversed", target: @project, metadata: {
+      reason: reason,
+      previous_reviewer_id: previous_reviewer_id,
+      previous_reviewed_at: previous_reviewed_at,
+      notified_slack: notify_slack_flag
+    })
+
+    redirect_to admin_project_path(@project), notice: "Pitch approval reversed. Project is back to pitch pending."
   end
 
   # Mentions every team member (owner + collaborators), not just the owner.

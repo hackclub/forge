@@ -386,7 +386,7 @@ class Project < ApplicationRecord
   REVIEW_EVENT_ACTIONS = %w[
     project.pitch_approved project.approved project.returned project.rejected project.reverted_to_draft
     project.build_approved project.build_returned project.build_rejected
-    project.submitted_for_review project.review_reversed
+    project.submitted_for_review project.review_reversed project.pitch_approval_reversed
     devlog.approved devlog.returned
   ].freeze
 

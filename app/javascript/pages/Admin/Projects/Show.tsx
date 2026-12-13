@@ -204,6 +204,7 @@ export default function AdminProjectsShow({
   const [cancelAirtable, setCancelAirtable] = useState(true)
   const [notifySlack, setNotifySlack] = useState(false)
   const [reversing, setReversing] = useState(false)
+  const isPitchReversal = project.status === 'pitch_approved'
 
   function submitReverseReview() {
     if (!reverseReason.trim()) {
@@ -681,15 +682,26 @@ export default function AdminProjectsShow({
                   <AlertDialogTrigger asChild>
                     <Button variant="outline" size="sm" className="w-full mt-2">
                       <Undo2 className="size-4" />
-                      Reverse Review
+                      {isPitchReversal ? 'Undo Pitch Approval' : 'Reverse Review'}
                     </Button>
                   </AlertDialogTrigger>
                   <AlertDialogContent className="max-w-xl">
                     <AlertDialogHeader>
-                      <AlertDialogTitle>Reverse this review</AlertDialogTitle>
+                      <AlertDialogTitle>
+                        {isPitchReversal ? 'Undo this pitch approval' : 'Reverse this review'}
+                      </AlertDialogTitle>
                       <AlertDialogDescription>
-                        Project will return to <strong>pending</strong>. Choose what else to undo. The full action is
-                        audited.
+                        {isPitchReversal ? (
+                          <>
+                            Project will return to <strong>pitch pending</strong> and can't be shipped until the pitch
+                            is approved again. The full action is audited.
+                          </>
+                        ) : (
+                          <>
+                            Project will return to <strong>pending</strong>. Choose what else to undo. The full action
+                            is audited.
+                          </>
+                        )}
                       </AlertDialogDescription>
                     </AlertDialogHeader>
 
@@ -703,44 +715,48 @@ export default function AdminProjectsShow({
                         />
                       </div>
 
-                      <label className="flex items-start gap-2 text-sm cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={refundCoins}
-                          onChange={(e) => setRefundCoins(e.target.checked)}
-                          className="mt-0.5"
-                        />
-                        <span>
-                          Refund coins earned
-                          <span className="text-xs text-muted-foreground block">
-                            Creates a negative CoinAdjustment for {project.total_hours}h × tier rate × streak.
-                          </span>
-                        </span>
-                      </label>
-
-                      <label className="flex items-start gap-2 text-sm cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={cancelAirtable}
-                          onChange={(e) => setCancelAirtable(e.target.checked)}
-                          className="mt-0.5"
-                        />
-                        <span>
-                          Cancel Airtable queue items
-                          {airtable_status.in_airtable && (
-                            <span className="block mt-1 rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-amber-700 dark:text-amber-400 flex gap-1.5">
-                              <AlertTriangle className="size-3.5 shrink-0 mt-0.5" />
-                              <span>
-                                Already in actual Airtable (record{' '}
-                                <code className="font-mono">{airtable_status.record_id}</code>). Cancelling the queue
-                                item won't remove it from the Airtable base — delete there manually.
+                      {!isPitchReversal && (
+                        <>
+                          <label className="flex items-start gap-2 text-sm cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={refundCoins}
+                              onChange={(e) => setRefundCoins(e.target.checked)}
+                              className="mt-0.5"
+                            />
+                            <span>
+                              Refund coins earned
+                              <span className="text-xs text-muted-foreground block">
+                                Creates a negative CoinAdjustment for {project.total_hours}h × tier rate × streak.
                               </span>
                             </span>
-                          )}
-                        </span>
-                      </label>
+                          </label>
 
-                      {project.tier === 'tier_1' && (
+                          <label className="flex items-start gap-2 text-sm cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={cancelAirtable}
+                              onChange={(e) => setCancelAirtable(e.target.checked)}
+                              className="mt-0.5"
+                            />
+                            <span>
+                              Cancel Airtable queue items
+                              {airtable_status.in_airtable && (
+                                <span className="block mt-1 rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-amber-700 dark:text-amber-400 flex gap-1.5">
+                                  <AlertTriangle className="size-3.5 shrink-0 mt-0.5" />
+                                  <span>
+                                    Already in actual Airtable (record{' '}
+                                    <code className="font-mono">{airtable_status.record_id}</code>). Cancelling the
+                                    queue item won't remove it from the Airtable base — delete there manually.
+                                  </span>
+                                </span>
+                              )}
+                            </span>
+                          </label>
+                        </>
+                      )}
+
+                      {(isPitchReversal || project.tier === 'tier_1') && (
                         <label className="flex items-start gap-2 text-sm cursor-pointer">
                           <input
                             type="checkbox"
@@ -751,7 +767,9 @@ export default function AdminProjectsShow({
                           <span>
                             Notify the builder in Slack
                             <span className="text-xs text-muted-foreground block">
-                              Only available for tier-1 projects with a Slack pitch.
+                              {isPitchReversal
+                                ? 'Posts in the Slack pitch thread, if there is one.'
+                                : 'Only available for tier-1 projects with a Slack pitch.'}
                             </span>
                           </span>
                         </label>
@@ -765,7 +783,7 @@ export default function AdminProjectsShow({
                         disabled={reversing || !reverseReason.trim()}
                         onClick={submitReverseReview}
                       >
-                        Reverse Review
+                        {isPitchReversal ? 'Undo Pitch Approval' : 'Reverse Review'}
                       </AlertDialogAction>
                     </AlertDialogFooter>
                   </AlertDialogContent>

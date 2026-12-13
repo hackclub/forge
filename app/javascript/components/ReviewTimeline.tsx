@@ -17,6 +17,7 @@ export interface ReviewEvent {
 
 const ACTION_CONFIG: Record<string, { label: string; color: string; icon: string }> = {
   'project.pitch_approved': { label: 'Pitch Approved', color: 'text-emerald-400', icon: 'check_circle' },
+  'project.pitch_approval_reversed': { label: 'Pitch Approval Reversed', color: 'text-orange-400', icon: 'undo' },
   'project.approved': { label: 'Project Approved', color: 'text-emerald-400', icon: 'verified' },
   'project.returned': { label: 'Returned for Changes', color: 'text-orange-400', icon: 'undo' },
   'project.rejected': { label: 'Rejected', color: 'text-red-400', icon: 'cancel' },

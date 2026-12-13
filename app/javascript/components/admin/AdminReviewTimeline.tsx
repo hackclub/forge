@@ -55,6 +55,11 @@ const ACTION_CONFIG: Record<string, { label: string; color: string; icon: Lucide
     color: 'text-orange-600 dark:text-orange-400',
     icon: RotateCcw,
   },
+  'project.pitch_approval_reversed': {
+    label: 'Pitch Approval Reversed',
+    color: 'text-orange-600 dark:text-orange-400',
+    icon: RotateCcw,
+  },
   'project.build_approved': {
     label: 'Build Approved',
     color: 'text-emerald-600 dark:text-emerald-400',
