@@ -1,6 +1,7 @@
 {
   "all": {
     "sourceCodeDir": "app/javascript",
+    "packageManager": "bun",
     "watchAdditionalPaths": []
   },
   "development": {

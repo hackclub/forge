@@ -4,10 +4,10 @@ import { createRoot } from 'react-dom/client'
 import DefaultLayout from '../layouts/DefaultLayout'
 import AdminLayout from '../layouts/AdminLayout'
 import ImpersonationBanner from '../components/ImpersonationBanner'
-import type { ReactNode } from 'react'
+import type { ComponentType, ReactNode } from 'react'
 
 interface PageModule {
-  default: { layout?: (page: ReactNode) => ReactNode; __wrapped?: boolean }
+  default: ComponentType & { layout?: (page: ReactNode) => ReactNode; __wrapped?: boolean }
 }
 
 // Enhance server-rendered markdown links (internal prefetch + Inertia visits)
@@ -20,7 +20,7 @@ createInertiaApp({
     const importPage = pages[`../pages/${name}.tsx`]
     if (!importPage) {
       console.error(`Missing Inertia page component: '${name}.tsx'`)
-      return undefined as unknown as PageModule
+      return undefined as unknown as PageModule['default']
     }
 
     const page = await importPage()
@@ -37,7 +37,7 @@ createInertiaApp({
         createElement(Fragment, null, baseLayout(p), createElement(ImpersonationBanner))
       page.default.__wrapped = true
     }
-    return page
+    return page.default
   },
 
   setup({ el, App, props }) {
@@ -49,10 +49,6 @@ createInertiaApp({
   defaults: {
     form: {
       forceIndicesArrayFormatInFormData: false,
-    },
-    future: {
-      useDialogForErrorModal: true,
-      preserveEqualProps: true,
     },
   },
 })

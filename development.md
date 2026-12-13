@@ -7,7 +7,7 @@ Forge is written in Rails, heavily inspired by, with code used from, previous Ha
 ### 1. Prerequisites
 
 - Ruby (see `.ruby-version` or Gemfile)
-- Node.js (for Vite and frontend dependencies)
+- Bun (for Vite and frontend dependencies)
 - Bundler (`gem install bundler`)
 - Docker (for running Postgres)
 
@@ -35,7 +35,7 @@ DATABASE_URL=postgresql://postgres:starter@localhost:5432/hc_rails_starter_devel
 
 ```sh
 bundle install
-npm install
+bun install
 ```
 
 ### 4. Setup credentials

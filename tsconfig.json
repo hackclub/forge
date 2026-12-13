@@ -14,10 +14,9 @@
     "strict": true,
     "noEmit": true,
     "skipLibCheck": true,
-    "baseUrl": ".",
     "paths": {
-      "@/*": ["app/javascript/*"],
-      "~/*": ["app/javascript/*"]
+      "@/*": ["./app/javascript/*"],
+      "~/*": ["./app/javascript/*"]
     }
   },
   "include": ["app/javascript/**/*.ts", "app/javascript/**/*.tsx", "app/javascript/**/*.js"]

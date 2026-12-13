@@ -1,16 +1,15 @@
 # syntax=docker/dockerfile:1
 
 ARG RUBY_VERSION=3.4.13
-FROM dhi.io/node:24-debian13-dev AS node
+FROM oven/bun:1.4.5-debian AS bun
 FROM dhi.io/ruby:${RUBY_VERSION}-debian13-dev AS build
 
 RUN apt-get update -qq && \
     apt-get install --no-install-recommends -y build-essential dash git libpq-dev libvips-dev libyaml-dev pkg-config && \
     rm -rf /var/lib/apt/lists/*
 
-COPY --from=node /usr/bin/node /usr/bin/node
-COPY --from=node /usr/lib/nodejs /usr/lib/nodejs
-RUN ln -sf ../lib/nodejs/npm/bin/npm-cli.js /usr/bin/npm
+COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
+RUN ln -sf bun /usr/local/bin/bunx
 
 WORKDIR /rails
 
@@ -24,15 +23,14 @@ RUN bundle install && \
     rm -rf ~/.bundle "${BUNDLE_PATH}"/ruby/*/cache "${BUNDLE_PATH}"/ruby/*/bundler/gems/*/.git && \
     bundle exec bootsnap precompile --gemfile
 
-COPY package.json package-lock.json ./
-RUN npm ci
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
 
 COPY . .
 
 RUN bundle exec bootsnap precompile app/ lib/
 
-RUN ln -sf ../lib/nodejs/npm/bin/npx-cli.js /usr/bin/npx && \
-    SECRET_KEY_BASE_DUMMY=1 ./bin/rails assets:precompile && \
+RUN SECRET_KEY_BASE_DUMMY=1 ./bin/rails assets:precompile && \
     rm -rf node_modules && \
     mkdir -p tmp/cache tmp/pids tmp/sockets log storage && \
     chown -R 65532:65532 /rails /usr/local/bundle
