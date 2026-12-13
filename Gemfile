@@ -33,7 +33,7 @@ gem "thruster", require: false
 
 # Use Active Storage variants [https://guides.rubyonrails.org/active_storage_overview.html#transforming-images]
 gem "image_processing", "~> 2.3"
-gem "ruby-vips", "~> 2.3"
+gem "ruby-vips", "~> 2.3", require: false
 
 
 # Redis for cache and Action Cable
@@ -90,8 +90,8 @@ gem "mission_control-jobs", "~> 1.1"
 
 gem "skylight", "~> 7.0"
 
-gem "sentry-ruby", "~> 6.5"
-gem "sentry-rails", "~> 6.5"
+gem "sentry-ruby", "~> 7.3"
+gem "sentry-rails", "~> 7.3"
 
 gem "redcarpet", "~> 3.6"
 
