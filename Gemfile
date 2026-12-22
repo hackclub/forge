@@ -103,3 +103,5 @@ gem "pg_search", "~> 2.3"
 gem "inertia_rails", "~> 3.10"
 
 gem "vite_rails", "~> 3.0"
+
+gem "mcp", "~> 1.14"

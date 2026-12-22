@@ -112,6 +112,7 @@ class User < ApplicationRecord
   has_many :reel_kudos, dependent: :destroy
   has_many :reel_comments, dependent: :destroy
   has_many :reel_views, dependent: :destroy
+  has_many :mcp_tokens, dependent: :destroy
 
   STREAK_MULTIPLIER_TIERS = [
     [ 3,   1.02 ],

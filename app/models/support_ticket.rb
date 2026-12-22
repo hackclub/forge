@@ -46,6 +46,15 @@ class SupportTicket < ApplicationRecord
     where("slack_display_name ILIKE :like OR original_text ILIKE :like", like: "%#{sanitize_sql_like(term)}%")
   end
 
+  def claim!(user)
+    update!(
+      status: :claimed,
+      claimed_by_slack_id: user.slack_id,
+      claimed_by_name: user.display_name,
+      claimed_at: Time.current
+    )
+  end
+
   def slack_thread_url
     "https://hackclub.slack.com/archives/#{channel_id}/p#{thread_ts.to_s.delete('.')}"
   end

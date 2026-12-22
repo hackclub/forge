@@ -133,22 +133,9 @@ class DevlogsController < ApplicationController
       params.expect(devlog: [ lapse_urls: [] ])
     else
       attrs = params.expect(devlog: [ :title, :content, :time_spent, lapse_urls: [] ])
-      attrs[:time_spent] = normalize_time_spent(attrs[:time_spent])
+      attrs[:time_spent] = TimeSpentParser.normalize(attrs[:time_spent])
       attrs[:time_hours] = TimeSpentParser.parse(attrs[:time_spent])
       attrs
     end
-  end
-
-  def normalize_time_spent(value)
-    return value if value.blank?
-
-    trimmed = value.to_s.strip
-    return trimmed if trimmed.match?(/[a-z]/i)
-
-    numeric = trimmed.match(/\A\d+(?:\.\d+)?\z/)
-    return trimmed unless numeric
-
-    hours = trimmed.to_f
-    "#{trimmed} #{hours == 1 ? 'hour' : 'hours'}"
   end
 end

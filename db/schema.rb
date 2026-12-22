@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_13_220000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_202955) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -264,6 +264,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_220000) do
     t.index ["author_id"], name: "index_kudos_on_author_id"
     t.index ["project_id"], name: "index_kudos_on_project_id"
     t.index ["user_id"], name: "index_kudos_on_user_id"
+  end
+
+  create_table "mcp_tokens", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.datetime "last_used_at"
+    t.string "name", null: false
+    t.string "token_digest", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["token_digest"], name: "index_mcp_tokens_on_token_digest", unique: true
+    t.index ["user_id"], name: "index_mcp_tokens_on_user_id"
   end
 
   create_table "orders", force: :cascade do |t|
@@ -957,6 +968,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_220000) do
   add_foreign_key "kudos", "projects"
   add_foreign_key "kudos", "users"
   add_foreign_key "kudos", "users", column: "author_id"
+  add_foreign_key "mcp_tokens", "users"
   add_foreign_key "orders", "projects"
   add_foreign_key "orders", "shop_items"
   add_foreign_key "orders", "users"

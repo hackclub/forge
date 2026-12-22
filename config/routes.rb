@@ -542,6 +542,8 @@ Rails.application.routes.draw do
   post "slack/events" => "slack/events#create"
   post "slack/interactivity" => "slack/interactivity#create"
 
+  match "mcp" => "mcp#handle", as: :mcp, via: [ :get, :post, :delete ]
+
   get "up" => "rails/health#show", as: :rails_health_check
 
   root "landing#index"
@@ -567,6 +569,7 @@ Rails.application.routes.draw do
   get "settings" => "settings#show", as: :settings
   get "settings/avatar_proxy" => "settings#avatar_proxy", as: :settings_avatar_proxy
   patch "settings/timezone" => "settings#update_timezone", as: :settings_timezone
+  resources :mcp_tokens, only: [ :create, :destroy ], path: "settings/mcp_tokens"
   post "onboarding/complete" => "onboarding#complete", as: :complete_onboarding
   post "onboarding/restart" => "onboarding#restart", as: :restart_onboarding
   post "forge_keeper/chat" => "forge_keeper#chat", as: :forge_keeper_chat
