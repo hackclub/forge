@@ -131,6 +131,20 @@ class SupportTicketJob < ApplicationJob
     Rails.logger.error("Failed to delete BTS message: #{e.message}")
   end
 
+  def self.update_bts_message(ticket)
+    return unless ticket.bts_message_ts.present?
+
+    client = Slack::Web::Client.new(token: ENV.fetch("SLACK_BOT_TOKEN", nil))
+    client.chat_update(
+      channel: ticket.bts_channel_id,
+      ts: ticket.bts_message_ts,
+      blocks: bts_blocks(ticket),
+      text: "Support ticket from #{ticket.slack_display_name}"
+    )
+  rescue StandardError => e
+    Rails.logger.error("Failed to update BTS message: #{e.message}")
+  end
+
   def self.public_blocks(ticket)
     intro = "heyo! this message is to confirm that we've recieved your query! one of our team members will be with you soon to try and getcha sorted\n\nin the meantime, check out <https://forge.hackclub.com/docs|the docs> as your answer might already be there!"
 

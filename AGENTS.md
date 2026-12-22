@@ -71,6 +71,11 @@ Forge is a Hack Club program where teen builders (ages 13-18) get funded for har
 - **Database** (`/admin/database`) — raw SQL query/execute, admin-only
 - Route constraints: `StaffConstraint` for all admin routes, individual controllers enforce permissions
 
+### MCP Server
+- `POST /mcp` — staff-only MCP endpoint (`McpController`), authenticated with personal bearer tokens from `/settings` (`McpToken`, stored as a digest)
+- Tools live in `app/services/forge_mcp/`, are registered in `ForgeMcp::Server`, and must authorize through Pundit and write audit events
+- Do not expose review decisions, HCB, orders, bans, roles or raw SQL through MCP tools
+
 ### Permissions System
 - **Roles** (array on User): `user`, `admin`, `reviewer`, `support`, `fulfillment`
 - **Permissions** (array on User): `pending_reviews`, `projects`, `users`, `ships`, `feature_flags`, `audit_log`, `jobs`, `third_party`, `support`

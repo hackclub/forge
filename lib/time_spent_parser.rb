@@ -45,4 +45,17 @@ class TimeSpentParser
     # No pattern matched - return nil to flag for manual review
     nil
   end
+
+  def self.normalize(value)
+    return value if value.blank?
+
+    trimmed = value.to_s.strip
+    return trimmed if trimmed.match?(/[a-z]/i)
+
+    numeric = trimmed.match(/\A\d+(?:\.\d+)?\z/)
+    return trimmed unless numeric
+
+    hours = trimmed.to_f
+    "#{trimmed} #{hours == 1 ? 'hour' : 'hours'}"
+  end
 end

@@ -36,7 +36,8 @@ class SettingsController < ApplicationController
       hca_address_portal_url: HcaService.address_portal_url(return_to: settings_url),
       verification_status: user.idv_display_status,
       idv_verified: user.idv_verified?,
-      hca_verify_portal_url: HcaService.verify_portal_url(return_to: settings_url)
+      hca_verify_portal_url: HcaService.verify_portal_url(return_to: settings_url),
+      mcp: mcp_props
     }
   end
 
@@ -70,6 +71,22 @@ class SettingsController < ApplicationController
   end
 
   private
+
+  def mcp_props
+    return if impersonating? || !policy(McpToken).create?
+
+    {
+      url: mcp_url,
+      tokens: current_user.mcp_tokens.order(created_at: :desc).map { |token|
+        {
+          id: token.id,
+          name: token.name,
+          created_at: token.created_at.strftime("%b %d, %Y"),
+          last_used_at: token.last_used_at&.strftime("%b %d, %Y")
+        }
+      }
+    }
+  end
 
   def upscaled_slack_avatar(url)
     return url unless URI(url).host == "avatars.slack-edge.com"

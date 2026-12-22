@@ -51,14 +51,8 @@ class Admin::SupportTicketsController < Admin::ApplicationController
     authorize @ticket
     return redirect_to admin_support_ticket_path(@ticket, filter_params) if @ticket.resolved?
 
-    @ticket.update!(
-      status: :claimed,
-      claimed_by_slack_id: current_user.slack_id,
-      claimed_by_name: current_user.display_name,
-      claimed_at: Time.current
-    )
-
-    update_bts_message(@ticket)
+    @ticket.claim!(current_user)
+    SupportTicketJob.update_bts_message(@ticket)
     audit!("support_ticket.claimed", target: @ticket, label: @ticket.slack_display_name)
     redirect_to admin_support_ticket_path(@ticket, filter_params), notice: "Ticket claimed."
   end
@@ -173,20 +167,6 @@ class Admin::SupportTicketsController < Admin::ApplicationController
     }
   rescue StandardError
     { display_name: "Unknown", avatar_url: nil }
-  end
-
-  def update_bts_message(ticket)
-    return unless ticket.bts_message_ts.present?
-
-    blocks = SupportTicketJob.bts_blocks(ticket)
-    slack_client.chat_update(
-      channel: ticket.bts_channel_id,
-      ts: ticket.bts_message_ts,
-      blocks: blocks,
-      text: "Support ticket from #{ticket.slack_display_name}"
-    )
-  rescue StandardError => e
-    Rails.logger.error("Failed to update BTS message: #{e.message}")
   end
 
   def slack_client

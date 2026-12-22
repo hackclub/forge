@@ -1,7 +1,8 @@
-import { Link, router, Head } from '@inertiajs/react'
+import { Link, router, Head, usePage } from '@inertiajs/react'
 import { useEffect, useRef, useState } from 'react'
 import { usePerformanceMode } from '@/hooks/usePerformanceMode'
 import { onAvatarError } from '@/lib/avatar'
+import type { SharedProps } from '@/types'
 
 const PFP_SIZE = 1024
 
@@ -132,6 +133,11 @@ const IDV_COLORS: Record<string, string> = {
   not_found: 'text-red-400',
 }
 
+interface McpSettings {
+  url: string
+  tokens: { id: number; name: string; created_at: string; last_used_at: string | null }[]
+}
+
 interface SettingsUser {
   id: number
   display_name: string
@@ -155,6 +161,7 @@ export default function SettingsShow({
   verification_status,
   idv_verified,
   hca_verify_portal_url,
+  mcp,
 }: {
   user: SettingsUser
   address: Address | null
@@ -163,6 +170,7 @@ export default function SettingsShow({
   verification_status: string | null
   idv_verified: boolean
   hca_verify_portal_url: string
+  mcp: McpSettings | null
 }) {
   const [timezone, setTimezone] = useState(user.timezone)
   const [savingTimezone, setSavingTimezone] = useState(false)
@@ -356,9 +364,93 @@ export default function SettingsShow({
           </div>
         </section>
 
+        {mcp && <McpSection mcp={mcp} />}
+
         <PerformanceSection />
       </div>
     </>
+  )
+}
+
+function McpSection({ mcp }: { mcp: McpSettings }) {
+  const { flash } = usePage<SharedProps>().props
+  const [name, setName] = useState('')
+  const [saving, setSaving] = useState(false)
+  const newToken = flash.mcp_token
+
+  function createToken(e: React.FormEvent) {
+    e.preventDefault()
+    setSaving(true)
+    router.post(
+      '/settings/mcp_tokens',
+      { name },
+      { preserveScroll: true, onSuccess: () => setName(''), onFinish: () => setSaving(false) },
+    )
+  }
+
+  function revokeToken(id: number) {
+    if (!confirm('Revoke this token? Anything using it will lose access.')) return
+    router.delete(`/settings/mcp_tokens/${id}`, { preserveScroll: true })
+  }
+
+  return (
+    <section className="bg-[#1c1b1b] ghost-border p-6 md:p-8 mt-6">
+      <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-stone-500 font-headline mb-4">Claude MCP</h2>
+      <p className="text-stone-400 text-sm mb-5">
+        Let Claude Code read and edit Forge with your staff permissions. Keep tokens private.
+      </p>
+
+      {newToken && (
+        <div className="bg-[#0e0e0e] ghost-border p-4 mb-5">
+          <p className="text-[#ffb595] text-sm font-bold mb-2">Run this now. The token won't be shown again.</p>
+          <code className="block text-stone-400 text-xs break-all select-all">
+            {`claude mcp add --transport http forge ${mcp.url} --header "Authorization: Bearer ${newToken}"`}
+          </code>
+        </div>
+      )}
+
+      <form onSubmit={createToken} className="flex flex-col sm:flex-row gap-2">
+        <input
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          maxLength={60}
+          placeholder="Token name, like My laptop"
+          aria-label="Token name"
+          className="w-full bg-[#0e0e0e] border-none px-4 py-3 text-[#e5e2e1] focus:ring-1 focus:ring-[#ca5924]/30 text-sm"
+        />
+        <button
+          type="submit"
+          disabled={saving || !name.trim()}
+          className="signature-smolder text-[#4c1a00] font-bold px-5 py-3 uppercase tracking-wider text-[10px] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+        >
+          <span className="material-symbols-outlined text-sm">key</span>
+          Create token
+        </button>
+      </form>
+
+      {mcp.tokens.length > 0 && (
+        <ul className="mt-5 divide-y divide-white/5">
+          {mcp.tokens.map((token) => (
+            <li key={token.id} className="flex items-center justify-between gap-4 py-3">
+              <div className="min-w-0">
+                <p className="text-[#e5e2e1] text-sm truncate">{token.name}</p>
+                <p className="text-stone-500 text-xs">
+                  Created {token.created_at} · {token.last_used_at ? `Last used ${token.last_used_at}` : 'Never used'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => revokeToken(token.id)}
+                className="border border-red-500/20 text-red-400 hover:bg-red-500/10 px-4 py-2 uppercase tracking-wider text-[10px] font-bold cursor-pointer transition-colors shrink-0"
+              >
+                Revoke
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }
 
