@@ -7,7 +7,7 @@ class StreakReconciliationJob < ApplicationJob
   # whole gap, otherwise marked missed. Idempotent within a day.
   def perform
     User.kept.joins(:streak_days).distinct.find_each do |user|
-      now_local = Time.current.in_time_zone(user.timezone.presence || "UTC")
+      now_local = user.now_in_zone
       next if now_local.hour < 1
 
       StreakService.reconcile_missed_days(user, now_local.to_date)
