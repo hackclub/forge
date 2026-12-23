@@ -76,7 +76,7 @@ RUN printf '%s\n' '#!/bin/sh' 'echo "ldd (Debian GLIBC 2.41) 2.41"' > /usr/local
 
 # Rails loads TZInfo at boot. The distroless runtime has no zoneinfo.
 RUN apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y tzdata && \
+    DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y tzdata tzdata-legacy && \
     rm -rf /var/lib/apt/lists/*
 
 FROM dhi.io/ruby:${RUBY_VERSION}-debian13

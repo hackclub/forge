@@ -20,7 +20,7 @@ class StreakBreakCheckJob < ApplicationJob
 
   def announce_break(user, channel, randomize)
     today = user.today_in_zone
-    now_local = Time.current.in_time_zone(user.timezone.presence || "UTC")
+    now_local = user.now_in_zone
     return if now_local.hour < 1
 
     StreakService.refresh_recent_days(user, today)

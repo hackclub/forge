@@ -123,8 +123,12 @@ class User < ApplicationRecord
     [ 100, 1.25 ]
   ].freeze
 
+  def now_in_zone
+    Time.current.in_time_zone(ActiveSupport::TimeZone[timezone.to_s] || "UTC")
+  end
+
   def today_in_zone
-    Time.current.in_time_zone(timezone.presence || "UTC").to_date
+    now_in_zone.to_date
   end
 
   def self.timezone_identifier(value)
