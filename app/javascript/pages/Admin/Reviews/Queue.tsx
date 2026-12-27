@@ -19,6 +19,7 @@ interface ReviewQueueRow {
   tier: ProjectTier
   is_build_review: boolean
   waiting_since_iso: string
+  claimed_hours: number
   claimed_by: { name: string; avatar: string } | null
   flagged_by_name: string | null
   requirements_checked_by: string | null
@@ -252,6 +253,7 @@ export default function AdminReviewsQueue({
                 <TableHead>Type</TableHead>
                 {isFlaggedQueue && <TableHead>Status</TableHead>}
                 <TableHead>Waiting</TableHead>
+                <TableHead>Hours</TableHead>
                 <TableHead>{isFlaggedQueue ? 'Flagged by' : 'Claimed'}</TableHead>
                 <TableHead className="w-24"></TableHead>
               </TableRow>
@@ -296,6 +298,7 @@ export default function AdminReviewsQueue({
                         {waitSeconds / 3600 >= metrics.sla_hours && ' overdue'}
                       </Badge>
                     </TableCell>
+                    <TableCell className="text-xs text-muted-foreground tabular-nums">{p.claimed_hours}h</TableCell>
                     <TableCell>
                       {isFlaggedQueue ? (
                         p.flagged_by_name ? (
