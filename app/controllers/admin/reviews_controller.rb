@@ -246,6 +246,7 @@ class Admin::ReviewsController < Admin::ApplicationController
       tier: project.tier,
       is_build_review: project.build_review,
       waiting_since_iso: (project.submitted_at || project.created_at).iso8601,
+      claimed_hours: project.devlog_hours.to_f.round(1),
       claimed_by: holder ? { name: holder.reviewer.display_name, avatar: holder.reviewer.avatar } : nil,
       flagged: project.flagged_for_review?,
       flag_reason: project.flag_reason,
@@ -274,7 +275,7 @@ class Admin::ReviewsController < Admin::ApplicationController
       when "build" then queue.where(build_review: true)
       else queue
       end
-    scope = scope.includes(:user, :requirements_checked_by, :flagged_by)
+    scope = scope.includes(:user, :requirements_checked_by, :flagged_by, :devlogs)
     scope = scope.search(params[:query]) if params[:query].present?
 
     @pagy, @projects = pagy(scope.order(Arel.sql("COALESCE(submitted_at, created_at) ASC")))
