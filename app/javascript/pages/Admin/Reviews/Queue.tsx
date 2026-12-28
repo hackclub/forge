@@ -149,7 +149,7 @@ export default function AdminReviewsQueue({
                 : 'Oldest submissions first. Open one to start a timed review session — keyboard shortcuts make it fast.'}
           </p>
           {allowed_tiers.length > 1 && (
-            <div className="flex gap-2 mt-3">
+            <div className="flex flex-wrap gap-2 mt-3">
               {allowed_tiers.map((t) => (
                 <Link
                   key={t}
@@ -168,7 +168,7 @@ export default function AdminReviewsQueue({
           )}
         </div>
         {first_pending_id && (
-          <Button asChild>
+          <Button asChild className="max-md:w-full">
             <Link href={`/admin/reviews/${first_pending_id}`}>
               <ClipboardCheck className="size-4" />
               {tier === REQUIREMENTS_QUEUE ? 'Start Checking' : 'Start Reviewing'}
@@ -223,14 +223,14 @@ export default function AdminReviewsQueue({
           )}
         </div>
         <form onSubmit={submitSearch} className="flex gap-2 items-center">
-          <div className="relative">
+          <div className="relative flex-1 md:flex-none">
             <Search className="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
             <Input
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Project or author"
-              className="pl-9 w-64"
+              className="pl-9 w-full md:w-64"
             />
           </div>
           <Button type="submit" variant="outline" size="sm">
@@ -245,89 +245,133 @@ export default function AdminReviewsQueue({
             {isFlaggedQueue ? 'No flagged projects — queue is clear. 🎉' : 'Nothing pending — queue is clear. 🎉'}
           </p>
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Project</TableHead>
-                <TableHead>Author</TableHead>
-                <TableHead>Type</TableHead>
-                {isFlaggedQueue && <TableHead>Status</TableHead>}
-                <TableHead>Waiting</TableHead>
-                <TableHead>Hours</TableHead>
-                <TableHead>{isFlaggedQueue ? 'Flagged by' : 'Claimed'}</TableHead>
-                <TableHead className="w-24"></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
+          <>
+            <div className="md:hidden divide-y divide-border">
               {projects.map((p) => {
                 const waitSeconds = Math.max(0, (now - Date.parse(p.waiting_since_iso)) / 1000)
                 return (
-                  <TableRow key={p.id} className="hover:bg-muted/20 transition-colors">
-                    <TableCell className="font-medium">
-                      <span className="flex items-center gap-1.5">
-                        {p.name}
-                        {p.requirements_checked_by && (
-                          <Badge variant="success" title={`Requirements checked by ${p.requirements_checked_by}`}>
-                            Reqs met
-                          </Badge>
-                        )}
-                      </span>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={`/admin/users/${p.user_id}`} className="text-foreground hover:underline">
-                        {p.user_display_name}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      {p.is_build_review ? (
-                        <Badge className="bg-orange-500/15 text-orange-700 dark:text-orange-300 border border-orange-500/30">
-                          Build
+                  <Link
+                    key={p.id}
+                    href={`/admin/reviews/${p.id}`}
+                    className="flex items-center gap-3 p-3 hover:bg-muted/20 active:bg-muted/30 transition-colors"
+                  >
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <p className="font-medium truncate">{p.name}</p>
+                      <p className="text-xs text-muted-foreground truncate">
+                        {p.user_display_name} · {p.claimed_hours}h
+                        {isFlaggedQueue
+                          ? p.flagged_by_name && ` · flagged by ${p.flagged_by_name}`
+                          : p.claimed_by && ` · ${p.claimed_by.name} reviewing`}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Badge variant={waitBadgeVariant(waitSeconds, metrics.sla_hours)}>
+                          {formatDuration(waitSeconds)}
+                          {waitSeconds / 3600 >= metrics.sla_hours && ' overdue'}
                         </Badge>
-                      ) : (
-                        <span className="text-xs text-muted-foreground capitalize">{p.tier.replace('_', ' ')}</span>
-                      )}
-                    </TableCell>
-                    {isFlaggedQueue && (
-                      <TableCell>
-                        <Badge variant={STATUS_BADGE_VARIANT[p.status] ?? 'outline'}>{statusLabel(p.status)}</Badge>
-                      </TableCell>
-                    )}
-                    <TableCell>
-                      <Badge variant={waitBadgeVariant(waitSeconds, metrics.sla_hours)}>
-                        {formatDuration(waitSeconds)}
-                        {waitSeconds / 3600 >= metrics.sla_hours && ' overdue'}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-xs text-muted-foreground tabular-nums">{p.claimed_hours}h</TableCell>
-                    <TableCell>
-                      {isFlaggedQueue ? (
-                        p.flagged_by_name ? (
-                          <span className="text-xs text-muted-foreground">{p.flagged_by_name}</span>
+                        {p.is_build_review ? (
+                          <Badge className="bg-orange-500/15 text-orange-700 dark:text-orange-300 border border-orange-500/30">
+                            Build
+                          </Badge>
                         ) : (
-                          <span className="text-xs text-muted-foreground/50">—</span>
-                        )
-                      ) : p.claimed_by ? (
-                        <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                          <img src={p.claimed_by.avatar} alt="" className="size-4 rounded-full" />
-                          {p.claimed_by.name}
-                        </span>
-                      ) : (
-                        <span className="text-xs text-muted-foreground/50">—</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Button asChild size="sm" variant={p.claimed_by ? 'outline' : 'default'}>
-                        <Link href={`/admin/reviews/${p.id}`}>
-                          <ClipboardCheck className="size-3.5" />
-                          {p.claimed_by ? 'Open' : tier === REQUIREMENTS_QUEUE ? 'Check' : 'Review'}
-                        </Link>
-                      </Button>
-                    </TableCell>
-                  </TableRow>
+                          <span className="text-xs text-muted-foreground capitalize">{p.tier.replace('_', ' ')}</span>
+                        )}
+                        {isFlaggedQueue && (
+                          <Badge variant={STATUS_BADGE_VARIANT[p.status] ?? 'outline'}>{statusLabel(p.status)}</Badge>
+                        )}
+                        {p.requirements_checked_by && <Badge variant="success">Reqs met</Badge>}
+                      </div>
+                    </div>
+                    <ArrowRight className="size-4 shrink-0 text-muted-foreground" />
+                  </Link>
                 )
               })}
-            </TableBody>
-          </Table>
+            </div>
+            <div className="max-md:hidden">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Project</TableHead>
+                    <TableHead>Author</TableHead>
+                    <TableHead>Type</TableHead>
+                    {isFlaggedQueue && <TableHead>Status</TableHead>}
+                    <TableHead>Waiting</TableHead>
+                    <TableHead>Hours</TableHead>
+                    <TableHead>{isFlaggedQueue ? 'Flagged by' : 'Claimed'}</TableHead>
+                    <TableHead className="w-24"></TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {projects.map((p) => {
+                    const waitSeconds = Math.max(0, (now - Date.parse(p.waiting_since_iso)) / 1000)
+                    return (
+                      <TableRow key={p.id} className="hover:bg-muted/20 transition-colors">
+                        <TableCell className="font-medium">
+                          <span className="flex items-center gap-1.5">
+                            {p.name}
+                            {p.requirements_checked_by && (
+                              <Badge variant="success" title={`Requirements checked by ${p.requirements_checked_by}`}>
+                                Reqs met
+                              </Badge>
+                            )}
+                          </span>
+                        </TableCell>
+                        <TableCell>
+                          <Link href={`/admin/users/${p.user_id}`} className="text-foreground hover:underline">
+                            {p.user_display_name}
+                          </Link>
+                        </TableCell>
+                        <TableCell>
+                          {p.is_build_review ? (
+                            <Badge className="bg-orange-500/15 text-orange-700 dark:text-orange-300 border border-orange-500/30">
+                              Build
+                            </Badge>
+                          ) : (
+                            <span className="text-xs text-muted-foreground capitalize">{p.tier.replace('_', ' ')}</span>
+                          )}
+                        </TableCell>
+                        {isFlaggedQueue && (
+                          <TableCell>
+                            <Badge variant={STATUS_BADGE_VARIANT[p.status] ?? 'outline'}>{statusLabel(p.status)}</Badge>
+                          </TableCell>
+                        )}
+                        <TableCell>
+                          <Badge variant={waitBadgeVariant(waitSeconds, metrics.sla_hours)}>
+                            {formatDuration(waitSeconds)}
+                            {waitSeconds / 3600 >= metrics.sla_hours && ' overdue'}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground tabular-nums">{p.claimed_hours}h</TableCell>
+                        <TableCell>
+                          {isFlaggedQueue ? (
+                            p.flagged_by_name ? (
+                              <span className="text-xs text-muted-foreground">{p.flagged_by_name}</span>
+                            ) : (
+                              <span className="text-xs text-muted-foreground/50">—</span>
+                            )
+                          ) : p.claimed_by ? (
+                            <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                              <img src={p.claimed_by.avatar} alt="" className="size-4 rounded-full" />
+                              {p.claimed_by.name}
+                            </span>
+                          ) : (
+                            <span className="text-xs text-muted-foreground/50">—</span>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Button asChild size="sm" variant={p.claimed_by ? 'outline' : 'default'}>
+                            <Link href={`/admin/reviews/${p.id}`}>
+                              <ClipboardCheck className="size-3.5" />
+                              {p.claimed_by ? 'Open' : tier === REQUIREMENTS_QUEUE ? 'Check' : 'Review'}
+                            </Link>
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          </>
         )}
       </div>
 

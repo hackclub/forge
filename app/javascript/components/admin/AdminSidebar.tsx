@@ -224,7 +224,7 @@ function NavLink({
   const Icon = item.icon
   const stat = item.statKey && stats ? stats[item.statKey] : null
   const className = cn(
-    'flex items-center gap-2 rounded-md px-2 py-1.5 h-8 text-sm whitespace-nowrap transition-colors',
+    'flex items-center gap-2 rounded-md px-2 py-1.5 h-10 sm:h-8 text-sm whitespace-nowrap transition-colors',
     isActive
       ? 'bg-sidebar-accent text-sidebar-accent-foreground font-medium'
       : 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',

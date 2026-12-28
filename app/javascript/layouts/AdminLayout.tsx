@@ -62,7 +62,7 @@ export default function AdminLayout({ children, flush }: { children: ReactNode; 
           </div>
         )}
         <FlashMessages />
-        <main className={flush ? 'flex-1 min-h-0 flex flex-col' : 'flex-1 p-6'}>{children}</main>
+        <main className={flush ? 'flex-1 min-h-0 flex flex-col' : 'flex-1 min-w-0 p-4 sm:p-6'}>{children}</main>
       </div>
     </div>
   )

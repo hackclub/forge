@@ -59,11 +59,12 @@ export function ReviewTopBar({
   }
 
   return (
-    <div className="z-40 bg-gradient-to-b from-card to-card/60 border-b border-border px-4 py-2 flex items-center gap-2 shrink-0 flex-wrap">
+    <div className="z-40 bg-gradient-to-b from-card to-card/60 border-b border-border px-3 sm:px-4 py-2 flex items-center gap-2 shrink-0 flex-wrap">
       <Button variant="outline" size="sm" asChild onClick={() => onTrack('end_session')}>
         <Link href={queuePath}>
           <ArrowLeft className="size-4" />
-          End Session
+          <span className="hidden sm:inline">End Session</span>
+          <span className="sm:hidden">End</span>
         </Link>
       </Button>
       {nextPendingId && (
@@ -81,21 +82,21 @@ export function ReviewTopBar({
             <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75 animate-ping" />
             <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
           </span>
-          Session active
+          <span className="hidden sm:inline">Session active</span>
         </span>
       )}
 
-      <Separator orientation="vertical" className="h-6" />
+      <Separator orientation="vertical" className="max-sm:hidden h-6" />
 
       <a
         href={`/admin/projects/${project.id}`}
         target="_blank"
         rel="noopener noreferrer"
-        className="font-semibold truncate hover:underline"
+        className="min-w-0 basis-full sm:basis-auto order-last sm:order-none font-semibold truncate hover:underline"
       >
         {project.name}
       </a>
-      <span className="text-sm text-muted-foreground">
+      <span className="hidden sm:inline text-sm text-muted-foreground">
         by{' '}
         <a
           href={`/admin/users/${project.user_id}`}
@@ -117,7 +118,7 @@ export function ReviewTopBar({
         </Badge>
       )}
 
-      <div className="flex items-center gap-1.5 ml-auto">
+      <div className="flex items-center gap-1.5 ml-auto max-w-full overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0">
         <Button variant="ghost" size="sm" onClick={onToggleNotes} title="Notes (n)">
           <StickyNote className="size-4" />
           Notes{notesCount > 0 ? ` (${notesCount})` : ''}
@@ -131,6 +132,7 @@ export function ReviewTopBar({
         <Button
           variant="ghost"
           size="icon"
+          className="max-lg:hidden"
           onClick={onShowHelp}
           title="Keyboard shortcuts (?)"
           aria-label="Keyboard shortcuts"
@@ -138,7 +140,7 @@ export function ReviewTopBar({
           <Keyboard className="size-4" />
         </Button>
 
-        <Separator orientation="vertical" className="h-6" />
+        <Separator orientation="vertical" className="max-lg:hidden h-6" />
 
         <Button variant="outline" size="sm" asChild onClick={() => onTrack('open_user')}>
           <a href={`/admin/users/${project.user_id}`} target="_blank" rel="noopener noreferrer">
