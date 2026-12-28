@@ -189,7 +189,7 @@ export function ContentTabs({
 
   return (
     <Tabs value={value} onValueChange={onValueChange} className="w-full">
-      <TabsList>
+      <TabsList className="max-w-full overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0">
         {/* Value stays "digest": it keys off the journal_digest payload. */}
         <TabsTrigger value="digest">Overview</TabsTrigger>
         <TabsTrigger value="journal">Journal ({project.devlogs.length})</TabsTrigger>

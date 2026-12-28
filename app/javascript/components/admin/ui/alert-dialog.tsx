@@ -76,7 +76,7 @@ export function AlertDialogContent({ children, className }: { children: ReactNod
         role="alertdialog"
         aria-modal="true"
         className={cn(
-          'relative z-10 w-full max-w-lg rounded-lg border border-border bg-background p-6 shadow-lg',
+          'relative z-10 w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-lg border border-border bg-background p-4 sm:p-6 shadow-lg',
           'flex flex-col gap-4',
           className,
         )}

@@ -81,6 +81,28 @@
   max-width: none;
   margin: 0;
   padding: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin .markdown-content img,
+.admin .markdown-content video {
+  max-width: 100%;
+  height: auto;
+}
+
+.admin .markdown-content pre,
+.admin .markdown-content table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+@media (max-width: 639px) {
+  .admin input:not([type='checkbox']):not([type='radio']),
+  .admin textarea,
+  .admin select {
+    font-size: 16px;
+  }
 }
 
 @keyframes login-ken-burns {
