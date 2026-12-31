@@ -23,6 +23,10 @@ class SupportTicketPolicy < ApplicationPolicy
     user&.has_permission?("support")
   end
 
+  def close_stale?
+    admin? && user.has_permission?("support")
+  end
+
   def destroy?
     admin?
   end

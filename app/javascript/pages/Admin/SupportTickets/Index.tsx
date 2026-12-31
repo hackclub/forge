@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { InfiniteScroll, Link, router } from '@inertiajs/react'
-import { ArrowLeft, CheckCircle2, Download, ExternalLink, Search, Send, Trash2, Trophy, UserPlus } from 'lucide-react'
+import { Archive, ArrowLeft, CheckCircle2, Download, ExternalLink, Search, Send, Trash2, Trophy, UserPlus } from 'lucide-react'
 import { Badge } from '@/components/admin/ui/badge'
 import { Button } from '@/components/admin/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/admin/ui/card'
@@ -61,6 +61,7 @@ export default function AdminSupportTicketsIndex({
   tickets,
   filters,
   counts,
+  stale_count,
   leaderboard,
   ticket,
   messages,
@@ -69,6 +70,7 @@ export default function AdminSupportTicketsIndex({
   tickets: AdminSupportTicketRow[]
   filters: Filters
   counts: Record<string, number>
+  stale_count: number
   leaderboard?: SupportLeaderboardEntry[]
   ticket: AdminSupportTicketRow | null
   messages: SupportThreadMessage[]
@@ -207,7 +209,7 @@ export default function AdminSupportTicketsIndex({
         {ticket && can ? (
           <TicketPane key={ticket.id} ticket={ticket} messages={messages} can={can} qs={qs} />
         ) : (
-          <Overview counts={counts} leaderboard={leaderboard ?? []} />
+          <Overview counts={counts} staleCount={stale_count} leaderboard={leaderboard ?? []} qs={qs} />
         )}
       </section>
     </div>
@@ -216,10 +218,40 @@ export default function AdminSupportTicketsIndex({
 
 AdminSupportTicketsIndex.layout = (page: ReactNode) => <AdminLayout flush>{page}</AdminLayout>
 
-function Overview({ counts, leaderboard }: { counts: Record<string, number>; leaderboard: SupportLeaderboardEntry[] }) {
+function Overview({
+  counts,
+  staleCount,
+  leaderboard,
+  qs,
+}: {
+  counts: Record<string, number>
+  staleCount: number
+  leaderboard: SupportLeaderboardEntry[]
+  qs: string
+}) {
+  const [closing, setClosing] = useState(false)
+  const staleLabel = `${staleCount} stale ticket${staleCount === 1 ? '' : 's'}`
+
+  function closeStale() {
+    if (!confirm(`Close ${staleLabel} over a month old? This posts a message as you in each Slack thread.`)) return
+    router.post(
+      `/admin/support/close_stale${qs}`,
+      {},
+      { onStart: () => setClosing(true), onFinish: () => setClosing(false) },
+    )
+  }
+
   return (
     <div className="max-w-4xl mx-auto space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Support Tickets</h1>
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="text-2xl font-semibold tracking-tight">Support Tickets</h1>
+        {staleCount > 0 && (
+          <Button variant="outline" size="sm" disabled={closing} onClick={closeStale}>
+            <Archive className="size-4" />
+            Close {staleLabel}
+          </Button>
+        )}
+      </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
