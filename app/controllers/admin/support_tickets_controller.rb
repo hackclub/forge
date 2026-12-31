@@ -1,4 +1,11 @@
+require "csv"
+
 class Admin::SupportTicketsController < Admin::ApplicationController
+  EXPORT_COLUMNS = %w[
+    id status slack_display_name slack_user_id original_text claimed_by_name claimed_at
+    resolved_by_name resolved_at created_at slack_thread_url bts_thread_url
+  ].freeze
+
   before_action :require_support_permission!
   before_action :set_ticket, only: [ :show, :reply, :claim, :resolve, :destroy ]
 
@@ -6,6 +13,22 @@ class Admin::SupportTicketsController < Admin::ApplicationController
     authorize SupportTicket
 
     render_support ticket: nil, messages: [], can: nil, leaderboard: -> { build_leaderboard }
+  end
+
+  def export
+    authorize SupportTicket
+
+    count = 0
+    csv = CSV.generate do |out|
+      out << EXPORT_COLUMNS
+      policy_scope(SupportTicket).find_each(order: :desc) do |ticket|
+        out << EXPORT_COLUMNS.map { |column| csv_value(ticket.public_send(column)) }
+        count += 1
+      end
+    end
+
+    audit!("support_ticket.exported", metadata: { count: count })
+    send_data csv, filename: "forge-support-tickets-#{Date.current}.csv", type: "text/csv"
   end
 
   def show
@@ -108,6 +131,14 @@ class Admin::SupportTicketsController < Admin::ApplicationController
       counts: -> { SupportTicket.group(:status).count.transform_keys(&:to_s).merge("all" => SupportTicket.count) },
       **props
     }
+  end
+
+  def csv_value(value)
+    case value
+    when Time then value.iso8601
+    when String then value.sub(/\A(?=\s*[=+\-@])/, "'")
+    else value
+    end
   end
 
   def current_filters

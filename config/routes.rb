@@ -167,6 +167,7 @@
 #                 reply_admin_support_ticket POST   /admin/support/:id/reply(.:format)                                                                admin/support_tickets#reply
 #                 claim_admin_support_ticket POST   /admin/support/:id/claim(.:format)                                                                admin/support_tickets#claim
 #               resolve_admin_support_ticket POST   /admin/support/:id/resolve(.:format)                                                              admin/support_tickets#resolve
+#               export_admin_support_tickets GET    /admin/support/export(.:format)                                                                   admin/support_tickets#export
 #                      admin_support_tickets GET    /admin/support(.:format)                                                                          admin/support_tickets#index
 #                       admin_support_ticket GET    /admin/support/:id(.:format)                                                                      admin/support_tickets#show
 #                                            DELETE /admin/support/:id(.:format)                                                                      admin/support_tickets#destroy
@@ -526,6 +527,9 @@ Rails.application.routes.draw do
       post "api_keys/:id/test" => "api_keys#test", as: :api_key_test
       delete "api_keys/:id" => "api_keys#destroy"
       resources :support_tickets, only: [ :index, :show, :destroy ], path: "support" do
+        collection do
+          get :export
+        end
         member do
           post :reply
           post :claim
