@@ -168,6 +168,7 @@
 #                 claim_admin_support_ticket POST   /admin/support/:id/claim(.:format)                                                                admin/support_tickets#claim
 #               resolve_admin_support_ticket POST   /admin/support/:id/resolve(.:format)                                                              admin/support_tickets#resolve
 #               export_admin_support_tickets GET    /admin/support/export(.:format)                                                                   admin/support_tickets#export
+#          close_stale_admin_support_tickets POST   /admin/support/close_stale(.:format)                                                              admin/support_tickets#close_stale
 #                      admin_support_tickets GET    /admin/support(.:format)                                                                          admin/support_tickets#index
 #                       admin_support_ticket GET    /admin/support/:id(.:format)                                                                      admin/support_tickets#show
 #                                            DELETE /admin/support/:id(.:format)                                                                      admin/support_tickets#destroy
@@ -529,6 +530,7 @@ Rails.application.routes.draw do
       resources :support_tickets, only: [ :index, :show, :destroy ], path: "support" do
         collection do
           get :export
+          post :close_stale
         end
         member do
           post :reply

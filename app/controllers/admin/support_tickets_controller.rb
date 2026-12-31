@@ -31,6 +31,17 @@ class Admin::SupportTicketsController < Admin::ApplicationController
     send_data csv, filename: "forge-support-tickets-#{Date.current}.csv", type: "text/csv"
   end
 
+  def close_stale
+    authorize SupportTicket
+
+    tickets = policy_scope(SupportTicket).stale.order(:created_at).to_a
+    return redirect_to admin_support_tickets_path(filter_params), notice: "No stale tickets to close." if tickets.empty?
+
+    CloseStaleSupportTicketJob.enqueue_all(tickets, current_user)
+    audit!("support_ticket.stale_closed", metadata: { count: tickets.size, ticket_ids: tickets.map(&:id) })
+    redirect_to admin_support_tickets_path(filter_params), notice: "Closing #{helpers.pluralize(tickets.size, "stale ticket")} in the background."
+  end
+
   def show
     authorize @ticket
 
@@ -129,6 +140,7 @@ class Admin::SupportTicketsController < Admin::ApplicationController
       tickets: InertiaRails.scroll(pagy) { tickets.map { |t| serialize_ticket(t) } },
       filters: current_filters,
       counts: -> { SupportTicket.group(:status).count.transform_keys(&:to_s).merge("all" => SupportTicket.count) },
+      stale_count: -> { policy(SupportTicket).close_stale? ? policy_scope(SupportTicket).stale.count : 0 },
       **props
     }
   end

@@ -38,6 +38,7 @@ class SupportTicket < ApplicationRecord
   validates :thread_ts, uniqueness: true
 
   scope :recent, -> { order(created_at: :desc) }
+  scope :stale, -> { where.not(status: :resolved).where(created_at: ...1.month.ago) }
 
   def self.search(query)
     term = query.to_s.strip
