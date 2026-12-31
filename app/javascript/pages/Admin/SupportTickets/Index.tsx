@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { InfiniteScroll, Link, router } from '@inertiajs/react'
-import { ArrowLeft, CheckCircle2, ExternalLink, Search, Send, Trash2, Trophy, UserPlus } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, Download, ExternalLink, Search, Send, Trash2, Trophy, UserPlus } from 'lucide-react'
 import { Badge } from '@/components/admin/ui/badge'
 import { Button } from '@/components/admin/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/admin/ui/card'
@@ -107,14 +107,22 @@ export default function AdminSupportTicketsIndex({
         className={cn('w-full md:w-80 shrink-0 border-r border-border flex-col', ticket ? 'hidden md:flex' : 'flex')}
       >
         <div className="p-4 space-y-3 border-b border-border">
-          <Link
-            href={`/admin/support${qs}`}
-            only={[...TICKET_PROPS, 'leaderboard']}
-            preserveState
-            className="block text-lg font-semibold tracking-tight"
-          >
-            Support
-          </Link>
+          <div className="flex items-center justify-between gap-2">
+            <Link
+              href={`/admin/support${qs}`}
+              only={[...TICKET_PROPS, 'leaderboard']}
+              preserveState
+              className="block text-lg font-semibold tracking-tight"
+            >
+              Support
+            </Link>
+            <Button asChild variant="outline" size="sm">
+              <a href="/admin/support/export">
+                <Download className="size-4" />
+                Export CSV
+              </a>
+            </Button>
+          </div>
           <div className="relative">
             <Search className="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
             <Input

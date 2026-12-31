@@ -3,6 +3,10 @@ class SupportTicketPolicy < ApplicationPolicy
     user&.has_permission?("support")
   end
 
+  def export?
+    user&.has_permission?("support")
+  end
+
   def show?
     user&.has_permission?("support")
   end

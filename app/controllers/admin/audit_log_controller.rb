@@ -132,6 +132,7 @@ class Admin::AuditLogController < Admin::ApplicationController
     "support_ticket.replied" => "Replied to support ticket from",
     "support_ticket.claimed" => "Claimed support ticket from",
     "support_ticket.resolved" => "Resolved support ticket from",
+    "support_ticket.exported" => "Exported support tickets",
     "support_ticket.destroyed" => "Deleted support ticket from",
     "rsvp.destroyed" => "Removed RSVP",
     "rsvp.exported" => "Exported RSVPs",
