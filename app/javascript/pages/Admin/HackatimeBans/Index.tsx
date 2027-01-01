@@ -34,7 +34,7 @@ export default function AdminHackatimeBansIndex({
     if (pending_ban_count === 0) return
     if (
       !confirm(
-        `Ban ${pending_ban_count} user${pending_ban_count === 1 ? '' : 's'} from Forge? This cannot be undone in bulk.`,
+        `Ban ${pending_ban_count} user${pending_ban_count === 1 ? '' : 's'} from Forge? This also cancels their HCB grants and removes their coins, and it cannot be undone in bulk.`,
       )
     )
       return
@@ -50,7 +50,7 @@ export default function AdminHackatimeBansIndex({
             Hackatime Bans
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Users flagged as banned on Hackatime. Run a refresh to re-scan, then sync to ban the flagged users on Forge.
+            Users banned on Hackatime. Checked hourly: new bans are applied on Forge automatically, which cancels HCB grants and removes coins.
           </p>
         </div>
         <div className="flex gap-2">

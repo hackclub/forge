@@ -489,6 +489,11 @@ class Admin::ProjectsController < Admin::ApplicationController
       authorize @project, :review?
     end
 
+    if decision == "approve" && @project.user.is_banned?
+      redirect_to admin_review_path(@project), alert: "#{@project.user.display_name} is banned, so this project can't be approved."
+      return
+    end
+
     feedback = params[:feedback]
     reasoning = params[:reasoning]
     is_pitch_stage = @project.pitch_pending?

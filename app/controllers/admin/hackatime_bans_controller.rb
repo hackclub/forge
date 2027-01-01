@@ -15,15 +15,14 @@ class Admin::HackatimeBansController < Admin::ApplicationController
   def refresh
     HackatimeBanCheckJob.perform_later
     audit!("hackatime_bans.refresh_triggered", target: nil)
-    redirect_to admin_hackatime_bans_path, notice: "Hackatime ban check queued. Refresh in a minute to see updated results."
+    redirect_to admin_hackatime_bans_path, notice: "Hackatime ban check queued. Anyone newly banned on Hackatime will be banned on Forge."
   end
 
   def ban_all
     flagged = User.kept.where.not(hackatime_banned_at: nil).where(is_banned: false)
     count = 0
     flagged.find_each do |user|
-      user.update!(is_banned: true, ban_reason: "Banned on Hackatime (synced #{Time.current.strftime('%b %d, %Y')})")
-      audit!("user.banned", target: user, metadata: { reason: "hackatime_ban_sync", hackatime_banned_at: user.hackatime_banned_at })
+      UserBan.apply!(user, reason: "Banned on Hackatime", actor: current_user, metadata: { reason: "hackatime_ban_sync", hackatime_banned_at: user.hackatime_banned_at })
       count += 1
     end
     redirect_to admin_hackatime_bans_path, notice: "Banned #{count} user#{'s' if count != 1} from Forge."

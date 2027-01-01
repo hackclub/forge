@@ -2,9 +2,13 @@ require "faraday"
 require "json"
 
 module HackatimeService
+  class Error < StandardError; end
+
   module_function
 
   BASE_URL = "https://hackatime.hackclub.com/api/admin/v1"
+  BANNED_PAGE_SIZE = 1000
+  BATCH_SIZE = 500
 
   def api_key
     ENV.fetch("HACKATIME_ADMIN_API_KEY", nil)
@@ -51,12 +55,10 @@ module HackatimeService
 
     return nil unless response.success?
 
-    data = JSON.parse(response.body)
-    rows = data["rows"]
-    return nil if rows.blank?
+    ids = JSON.parse(response.body).fetch("users", []).pluck("id")
+    return nil if ids.empty?
 
-    match = rows.find { |r| r["slack_uid"] == slack_id }
-    match&.dig("id")
+    get_users_batch(ids).find { |u| u["slack_uid"] == slack_id }&.dig("id")
   rescue StandardError => e
     Rails.logger.error("HackatimeService.get_user_by_slack_id failed: #{e.message}")
     nil
@@ -82,8 +84,6 @@ module HackatimeService
     []
   end
 
-  # The fuzzy search returns no slack_uid to verify against, so the email
-  # endpoint is the only lookup that can confirm it found the right person.
   def find_user_id(slack_id:, email:)
     get_user_by_email(email) || get_user_by_slack_id(slack_id)
   end
@@ -95,6 +95,31 @@ module HackatimeService
     return nil unless user_id
 
     get_user_info(user_id)
+  end
+
+  def banned_users
+    listed = []
+    loop do
+      page = get_json!("banned_users", limit: BANNED_PAGE_SIZE, offset: listed.size).fetch("banned_users")
+      listed.concat(page)
+      break if page.size < BANNED_PAGE_SIZE
+    end
+
+    emails = listed.to_h { |u| [ u["id"], u["email"] ] }
+    listed.pluck("id").each_slice(BATCH_SIZE).flat_map { |ids| get_users_batch(ids) }
+      .select { |u| u["trust_level"] == "red" }
+      .map { |u| { slack_id: u["slack_uid"], hca_id: u["hca_id"], email: emails[u["id"]] } }
+  end
+
+  def get_users_batch(ids)
+    get_json!("user/info_batch", ids: ids.join(",")).fetch("users")
+  end
+
+  def get_json!(path, **params)
+    response = connection.get(path, params)
+    raise Error, "Hackatime #{path} failed (#{response.status})" unless response.success?
+
+    JSON.parse(response.body)
   end
 
   def connection
