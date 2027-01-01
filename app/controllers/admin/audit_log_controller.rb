@@ -109,6 +109,7 @@ class Admin::AuditLogController < Admin::ApplicationController
     "project.destroyed" => "Permanently deleted project",
     "user.banned" => "Banned",
     "user.unbanned" => "Unbanned",
+    "user.grant_cancelled" => "Cancelled an HCB grant for",
     "user.restored" => "Restored user",
     "user.soft_deleted" => "Soft-deleted",
     "user.destroyed" => "Permanently deleted user",

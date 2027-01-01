@@ -57,6 +57,11 @@ class AirtableQueueItem < ApplicationRecord
   def send_to_airtable!(actor:)
     return false unless pending?
 
+    if project&.user&.is_banned?
+      update!(status: :failed, sent_by: actor, error: "The project owner is banned")
+      return false
+    end
+
     response = AirtableService.upsert_by_forge_id(forge_id, payload, table: table_name)
     if response.is_a?(Hash) && response["id"]
       update!(status: :sent, sent_by: actor, sent_at: Time.current, airtable_record_id: response["id"], error: nil)

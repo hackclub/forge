@@ -75,6 +75,11 @@ production:
     args: [ true ]
     schedule: "0 10 * * * America/New_York"
 
+  hackatime_ban_check:
+    class: HackatimeBanCheckJob
+    queue: background
+    schedule: every hour at minute 40
+
   spork_sweep:
     class: SporkSweepJob
     queue: background
